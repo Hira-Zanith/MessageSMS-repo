@@ -9,8 +9,12 @@
         "php": "^8.2",
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",
+<<<<<<< HEAD
         "laravel/tinker": "^2.10.1",
         "maatwebsite/excel": "3.1.70"
+=======
+        "laravel/tinker": "^2.10.1"
+>>>>>>> b86b181f7d97bfd8cde0d43619d0c7aa81357440
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
