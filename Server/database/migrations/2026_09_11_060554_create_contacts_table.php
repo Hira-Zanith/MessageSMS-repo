@@ -10,7 +10,6 @@ return new class extends Migration
     {
         Schema::create('contacts', function (Blueprint $table) {
             $table->id();
-<<<<<<< HEAD
 
             $table->foreignId('user_id')
                 ->constrained()
@@ -32,12 +31,6 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index('phone');
-=======
-            $table->string('name')->nullable();
-            $table->string('phone')->unique();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
->>>>>>> b86b181f7d97bfd8cde0d43619d0c7aa81357440
         });
     }
 

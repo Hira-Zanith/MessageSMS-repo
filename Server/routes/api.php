@@ -1,6 +1,5 @@
 <?php
 
-<<<<<<< HEAD
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CampaignController;
 use App\Http\Controllers\Api\ContactController;
@@ -160,9 +159,3 @@ Route::middleware('auth:sanctum')->group(function () {
         'campaign'
     ]);
 });
-=======
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\ContactController;
-
-Route::apiResource('contacts', ContactController::class);
->>>>>>> b86b181f7d97bfd8cde0d43619d0c7aa81357440
