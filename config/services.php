@@ -13,6 +13,12 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+    'mocean' => [
+        'api_token' => env('MOCEAN_API_TOKEN'),
+        'from' => env('MOCEAN_FROM', 'MOCEAN'),
+        'url' => 'https://rest.moceanapi.com/rest/2/sms',
+        'dlr_url' => env('MOCEAN_DLR_URL'),
+    ],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
