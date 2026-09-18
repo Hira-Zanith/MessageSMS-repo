@@ -4,11 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-<<<<<<< HEAD
     "content-hash": "e763655603aa94c52ea93e0c01b6ccab",
-=======
-    "content-hash": "30ede9cc2d9eecae449b0452a2292045",
->>>>>>> b86b181f7d97bfd8cde0d43619d0c7aa81357440
     "packages": [
         {
             "name": "brick/math",
@@ -145,7 +141,6 @@
             "time": "2026-09-06T14:11:38+00:00"
         },
         {
-<<<<<<< HEAD
             "name": "composer/pcre",
             "version": "3.4.0",
             "source": {
@@ -299,8 +294,6 @@
             "time": "2025-08-20T19:15:30+00:00"
         },
         {
-=======
->>>>>>> b86b181f7d97bfd8cde0d43619d0c7aa81357440
             "name": "dflydev/dot-access-data",
             "version": "v3.0.3",
             "source": {
@@ -674,7 +667,6 @@
             "time": "2025-03-06T22:45:56+00:00"
         },
         {
-<<<<<<< HEAD
             "name": "ezyang/htmlpurifier",
             "version": "v4.19.0",
             "source": {
@@ -736,8 +728,6 @@
             "time": "2025-10-17T16:34:55+00:00"
         },
         {
-=======
->>>>>>> b86b181f7d97bfd8cde0d43619d0c7aa81357440
             "name": "fruitcake/php-cors",
             "version": "v1.4.0",
             "source": {
@@ -2318,7 +2308,6 @@
             "time": "2026-03-08T20:05:35+00:00"
         },
         {
-<<<<<<< HEAD
             "name": "maatwebsite/excel",
             "version": "3.1.70",
             "source": {
@@ -2585,8 +2574,6 @@
             "time": "2022-12-02T22:17:43+00:00"
         },
         {
-=======
->>>>>>> b86b181f7d97bfd8cde0d43619d0c7aa81357440
             "name": "monolog/monolog",
             "version": "3.12.0",
             "source": {
@@ -3099,7 +3086,6 @@
             "time": "2026-02-16T23:10:27+00:00"
         },
         {
-<<<<<<< HEAD
             "name": "phpoffice/phpspreadsheet",
             "version": "1.30.6",
             "source": {
@@ -3208,8 +3194,6 @@
             "time": "2026-07-12T19:59:31+00:00"
         },
         {
-=======
->>>>>>> b86b181f7d97bfd8cde0d43619d0c7aa81357440
             "name": "phpoption/phpoption",
             "version": "1.10.0",
             "source": {
