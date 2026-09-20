@@ -148,59 +148,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | SMS Test
-    |--------------------------------------------------------------------------
-    |
-    | This endpoint is used to test the SMS provider directly.
-    |
-    | Flow:
-    |
-    | API Request
-    |     ↓
-    | SmsService
-    |     ↓
-    | SmsProviderInterface
-    |     ↓
-    | MoceanProvider
-    |     ↓
-    | Mocean SMS API
-    |
-    | POST /api/sms/test
-    |
-    */
-
-    Route::post('/sms/test', function (
-        Request $request,
-        SmsService $smsService
-    ) {
-        $validated = $request->validate([
-            'to' => [
-                'required',
-                'string',
-            ],
-
-            'message' => [
-                'required',
-                'string',
-                'max:1600',
-            ],
-        ]);
-
-        $result = $smsService->send(
-            auth()->id(),
-            $validated['to'],
-            $validated['message']
-        );
-
-        return response()->json([
-            'success' => true,
-            'data' => $result,
-        ]);
-    });
-
-
-    /*
-    |--------------------------------------------------------------------------
     | SMS Campaigns
     |--------------------------------------------------------------------------
     |

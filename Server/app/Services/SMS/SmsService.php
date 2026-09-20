@@ -16,12 +16,14 @@ class SmsService
         string $to,
         string $message,
         ?string $from = null,
-        ?int $campaignId = null
+        ?int $campaignId = null,
+        ?int $messageId = null
     ): array {
         // Create pending message
         $smsMessage = SmsMessage::create([
             'user_id' => $userId,
             'campaign_id' => $campaignId,
+            'message_id' => $messageId,
             'to' => $to,
             'from' => $from ?? config('services.mocean.from'),
             'message' => $message,

@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Campaign;
+use App\Models\SmsMessage;
 use App\Models\Message;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+
 
 class ReportController extends Controller
 {
@@ -18,9 +19,24 @@ class ReportController extends Controller
     ): JsonResponse {
         $user = $request->user();
 
+        /*
+        |--------------------------------------------------------------------------
+        | Basic totals
+        |--------------------------------------------------------------------------
+        */
+
         $totalContacts = $user->contacts()->count();
 
         $totalCampaigns = $user->campaigns()->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Application message statistics
+        |
+        | messages table:
+        | pending, sending, sent, failed, cancelled
+        |--------------------------------------------------------------------------
+        */
 
         $totalMessages = $user->messages()->count();
 
@@ -36,17 +52,46 @@ class ReportController extends Controller
             ->where('status', 'pending')
             ->count();
 
-        $cancelledMessages = $user->messages()
-            ->where('status', 'cancelled')
-            ->count();
-
         $sendingMessages = $user->messages()
             ->where('status', 'sending')
             ->count();
 
-        $deliveryRate = $totalMessages > 0
+        $cancelledMessages = $user->messages()
+            ->where('status', 'cancelled')
+            ->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Provider delivery statistics
+        |
+        | sms_messages table:
+        | pending, sent, delivered, failed, expired, cancelled
+        |--------------------------------------------------------------------------
+        */
+
+        $deliveredMessages = $user->messages()
+            ->whereHas('smsMessages', function ($query) {
+                $query->where('status', 'delivered');
+            })
+            ->count();
+
+        $expiredMessages = $user->messages()
+            ->whereHas('smsMessages', function ($query) {
+                $query->where('status', 'expired');
+            })
+            ->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Delivery rate
+        |
+        | Delivery Rate = Delivered / Sent * 100
+        |--------------------------------------------------------------------------
+        */
+
+        $deliveryRate = $sentMessages > 0
             ? round(
-                ($sentMessages / $totalMessages) * 100,
+                ($deliveredMessages / $sentMessages) * 100,
                 2
             )
             : 0;
@@ -66,7 +111,9 @@ class ReportController extends Controller
                 'messages' => [
                     'total' => $totalMessages,
                     'sent' => $sentMessages,
+                    'delivered' => $deliveredMessages,
                     'failed' => $failedMessages,
+                    'expired' => $expiredMessages,
                     'pending' => $pendingMessages,
                     'sending' => $sendingMessages,
                     'cancelled' => $cancelledMessages,
@@ -89,6 +136,7 @@ class ReportController extends Controller
             ->with([
                 'contact',
                 'campaign',
+                'smsMessages',
             ])
             ->latest('sent_at')
             ->paginate(50);
@@ -112,6 +160,7 @@ class ReportController extends Controller
             ->with([
                 'contact',
                 'campaign',
+                'smsMessages',
             ])
             ->latest()
             ->paginate(50);
@@ -130,13 +179,23 @@ class ReportController extends Controller
         Request $request,
         string $id
     ): JsonResponse {
+        /*
+        |--------------------------------------------------------------------------
+        | Find campaign belonging to authenticated user
+        |--------------------------------------------------------------------------
+        */
+
         $campaign = $request->user()
             ->campaigns()
             ->findOrFail($id);
 
-        $messages = $campaign->messages();
+        /*
+        |--------------------------------------------------------------------------
+        | Application message statistics
+        |--------------------------------------------------------------------------
+        */
 
-        $total = $messages->count();
+        $total = $campaign->messages()->count();
 
         $sent = $campaign->messages()
             ->where('status', 'sent')
@@ -158,9 +217,35 @@ class ReportController extends Controller
             ->where('status', 'cancelled')
             ->count();
 
-        $deliveryRate = $total > 0
+        /*
+        |--------------------------------------------------------------------------
+        | Provider delivery statistics
+        |--------------------------------------------------------------------------
+        */
+
+        $delivered = $campaign->messages()
+            ->whereHas('smsMessages', function ($query) {
+                $query->where('status', 'delivered');
+            })
+            ->count();
+
+        $expired = $campaign->messages()
+            ->whereHas('smsMessages', function ($query) {
+                $query->where('status', 'expired');
+            })
+            ->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Delivery rate
+        |
+        | Delivered / Sent * 100
+        |--------------------------------------------------------------------------
+        */
+
+        $deliveryRate = $sent > 0
             ? round(
-                ($sent / $total) * 100,
+                ($delivered / $sent) * 100,
                 2
             )
             : 0;
@@ -178,7 +263,9 @@ class ReportController extends Controller
                 'messages' => [
                     'total' => $total,
                     'sent' => $sent,
+                    'delivered' => $delivered,
                     'failed' => $failed,
+                    'expired' => $expired,
                     'pending' => $pending,
                     'sending' => $sending,
                     'cancelled' => $cancelled,
