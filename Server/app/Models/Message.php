@@ -39,4 +39,9 @@ class Message extends Model
     {
         return $this->belongsTo(Contact::class);
     }
+
+    public function smsMessages()
+    {
+        return $this->hasMany(SmsMessage::class);
+    }
 }

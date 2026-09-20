@@ -15,8 +15,14 @@ class SendSmsJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * Number of times Laravel will retry this job.
+     */
     public int $tries = 3;
 
+    /**
+     * Wait 10 seconds before retrying.
+     */
     public int $backoff = 10;
 
     public function __construct(
@@ -24,118 +30,97 @@ class SendSmsJob implements ShouldQueue
     ) {
     }
 
+    /**
+     * Send one campaign message.
+     */
     public function handle(SmsService $smsService): void
     {
+        $claimed = Message::query()
+            ->whereKey($this->messageId)
+            ->where('status', 'pending')
+            ->update([
+                'status' => 'sending',
+                'error_message' => null,
+            ]);
+
+        if ($claimed !== 1) {
+            Log::info('SMS job skipped because message was already claimed or finalized.', [
+                'message_id' => $this->messageId,
+            ]);
+
+            return;
+        }
+
         $message = Message::find($this->messageId);
 
         if (!$message) {
+            Log::warning('Campaign message disappeared after being claimed.', [
+                'message_id' => $this->messageId,
+            ]);
+
             return;
         }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Prevent duplicate sending
-        |--------------------------------------------------------------------------
-        */
-
-        if (in_array($message->status, [
-            'sent',
-            'cancelled',
-        ])) {
-            return;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Mark message as sending
-        |--------------------------------------------------------------------------
-        */
-
-        $message->update([
-            'status' => 'sending',
-            'error_message' => null,
-        ]);
 
         try {
-
-            /*
-            |--------------------------------------------------------------------------
-            | Send SMS through SmsService
-            |--------------------------------------------------------------------------
-            */
-
             $result = $smsService->send(
-                $message->phone,
-                $message->message
+                userId: $message->user_id,
+                to: $message->phone,
+                message: $message->message,
+                from: null,
+                campaignId: $message->campaign_id,
+                messageId: $message->id,
             );
-
-            /*
-            |--------------------------------------------------------------------------
-            | Check provider response
-            |--------------------------------------------------------------------------
-            */
-
-            if (!$result['success']) {
-
-                $message->update([
-                    'status' => 'failed',
-                    'error_message' => $result['error_message'],
-                ]);
-
-                $this->updateCampaignCounters($message);
-
-                Log::error('SMS sending failed', [
-                    'message_id' => $message->id,
-                    'phone' => $message->phone,
-                    'error' => $result['error_message'],
-                ]);
-
-                return;
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | SMS successfully sent
-            |--------------------------------------------------------------------------
-            */
 
             $message->update([
                 'status' => 'sent',
                 'sent_at' => now(),
                 'provider_message_id' =>
-                    $result['provider_message_id'],
+                    $result['provider_message_id'] ?? null,
                 'error_message' => null,
             ]);
 
             $this->updateCampaignCounters($message);
 
-            Log::info('SMS sent successfully', [
+            Log::info('Campaign SMS sent successfully.', [
                 'message_id' => $message->id,
+                'campaign_id' => $message->campaign_id,
                 'phone' => $message->phone,
                 'provider_message_id' =>
-                    $result['provider_message_id'],
+                    $result['provider_message_id'] ?? null,
             ]);
 
         } catch (\Throwable $exception) {
+            if ($this->attempts() < $this->tries) {
+                $message->update([
+                    'status' => 'pending',
+                    'error_message' => $exception->getMessage(),
+                ]);
 
-            /*
-            |--------------------------------------------------------------------------
-            | Unexpected error
-            |--------------------------------------------------------------------------
-            */
+                Log::warning('Campaign SMS sending failed. Job will retry.', [
+                    'message_id' => $message->id,
+                    'campaign_id' => $message->campaign_id,
+                    'phone' => $message->phone,
+                    'attempt' => $this->attempts(),
+                    'max_attempts' => $this->tries,
+                    'error' => $exception->getMessage(),
+                ]);
+            } else {
+                $message->update([
+                    'status' => 'failed',
+                    'error_message' => $exception->getMessage(),
+                ]);
 
-            $message->update([
-                'status' => 'failed',
-                'error_message' => $exception->getMessage(),
-            ]);
+                $this->updateCampaignCounters($message);
 
-            $this->updateCampaignCounters($message);
-
-            Log::error('SMS sending exception', [
-                'message_id' => $message->id,
-                'phone' => $message->phone,
-                'error' => $exception->getMessage(),
-            ]);
+                Log::error('Campaign SMS sending failed permanently.', [
+                    'message_id' => $message->id,
+                    'campaign_id' => $message->campaign_id,
+                    'phone' => $message->phone,
+                    'attempt' => $this->attempts(),
+                    'max_attempts' => $this->tries,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
 
             throw $exception;
         }
@@ -157,13 +142,31 @@ class SendSmsJob implements ShouldQueue
             return;
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | Count Sent Messages
+        |--------------------------------------------------------------------------
+        */
+
         $sentCount = $campaign->messages()
             ->where('status', 'sent')
             ->count();
 
+        /*
+        |--------------------------------------------------------------------------
+        | Count Failed Messages
+        |--------------------------------------------------------------------------
+        */
+
         $failedCount = $campaign->messages()
             ->where('status', 'failed')
             ->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Count Pending/Sending Messages
+        |--------------------------------------------------------------------------
+        */
 
         $pendingCount = $campaign->messages()
             ->whereIn('status', [
@@ -171,6 +174,12 @@ class SendSmsJob implements ShouldQueue
                 'sending',
             ])
             ->count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Update Campaign
+        |--------------------------------------------------------------------------
+        */
 
         $campaign->update([
             'sent_count' => $sentCount,

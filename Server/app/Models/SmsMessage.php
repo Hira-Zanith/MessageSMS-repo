@@ -11,6 +11,7 @@ class SmsMessage extends Model
     use HasFactory;
 
     protected $fillable = [
+        'message_id',
         'user_id',
         'campaign_id',
         'to',
@@ -36,5 +37,13 @@ class SmsMessage extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
+    }
+
+    public function applicationMessage(): BelongsTo
+    {
+        return $this->belongsTo(
+            Message::class,
+            'message_id'
+        );
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Jobs\SendSmsJob;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCampaignRequest;
 use App\Http\Requests\UpdateCampaignRequest;
@@ -10,6 +11,7 @@ use App\Models\Message;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+
 
 class CampaignController extends Controller
 {
@@ -169,6 +171,7 @@ class CampaignController extends Controller
         ]);
     }
 
+
     /**
      * Send campaign
      */
@@ -181,17 +184,28 @@ class CampaignController extends Controller
             ->with('contacts')
             ->findOrFail($id);
 
-        if (
-            in_array(
-                $campaign->status,
-                ['sending', 'completed', 'cancelled']
-            )
-        ) {
+        /*
+        |--------------------------------------------------------------------------
+        | Validate Campaign Status
+        |--------------------------------------------------------------------------
+        */
+
+        if (in_array($campaign->status, [
+            'sending',
+            'completed',
+            'cancelled',
+        ])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Campaign cannot be sent in its current status.',
             ], 422);
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Check Contacts
+        |--------------------------------------------------------------------------
+        */
 
         if ($campaign->contacts->isEmpty()) {
             return response()->json([
@@ -200,25 +214,48 @@ class CampaignController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($campaign) {
+        /*
+        |--------------------------------------------------------------------------
+        | Create Campaign Messages
+        |--------------------------------------------------------------------------
+        */
+
+        $messageIds = [];
+
+        DB::transaction(function () use (
+            $campaign,
+            &$messageIds
+        ) {
 
             foreach ($campaign->contacts as $contact) {
 
-                $exists = Message::where('campaign_id', $campaign->id)
-                    ->where('contact_id', $contact->id)
-                    ->exists();
+                /*
+                |--------------------------------------------------------------------------
+                | Prevent Duplicate Campaign Messages
+                |--------------------------------------------------------------------------
+                */
 
-                if (!$exists) {
-                    Message::create([
-                        'user_id' => $campaign->user_id,
+                $message = Message::firstOrCreate(
+                    [
                         'campaign_id' => $campaign->id,
                         'contact_id' => $contact->id,
+                    ],
+                    [
+                        'user_id' => $campaign->user_id,
                         'phone' => $contact->phone,
                         'message' => $campaign->message,
                         'status' => 'pending',
-                    ]);
-                }
+                    ]
+                );
+
+                $messageIds[] = $message->id;
             }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Update Campaign Status
+            |--------------------------------------------------------------------------
+            */
 
             $campaign->update([
                 'status' => 'sending',
@@ -226,13 +263,33 @@ class CampaignController extends Controller
             ]);
         });
 
+        /*
+        |--------------------------------------------------------------------------
+        | Dispatch SMS Jobs
+        |--------------------------------------------------------------------------
+        |
+        | Each contact gets its own queue job.
+        |
+        */
+
+        foreach ($messageIds as $messageId) {
+            SendSmsJob::dispatch($messageId);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Response
+        |--------------------------------------------------------------------------
+        */
+
         return response()->json([
             'success' => true,
             'message' => 'Campaign queued successfully.',
             'data' => [
                 'campaign_id' => $campaign->id,
                 'status' => 'sending',
-                'total_contacts' => $campaign->contacts->count(),
+                'total_contacts' => count($messageIds),
+                'queued_messages' => count($messageIds),
             ],
         ]);
     }

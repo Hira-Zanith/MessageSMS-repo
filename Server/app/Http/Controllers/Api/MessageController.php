@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendSmsJob;
 use App\Models\Message;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class MessageController extends Controller
             ->with([
                 'contact',
                 'campaign',
+                'smsMessages',
             ]);
 
         if ($request->filled('status')) {
@@ -58,6 +60,7 @@ class MessageController extends Controller
             ->with([
                 'contact',
                 'campaign',
+                'smsMessages',
             ])
             ->findOrFail($id);
 
@@ -91,6 +94,8 @@ class MessageController extends Controller
             'error_message' => null,
         ]);
 
+        SendSmsJob::dispatch($message->id);
+
         return response()->json([
             'success' => true,
             'message' => 'Message queued for retry.',
@@ -101,6 +106,7 @@ class MessageController extends Controller
     /**
      * Cancel message
      */
+
     public function cancel(
         Request $request,
         string $id
@@ -109,15 +115,13 @@ class MessageController extends Controller
             ->messages()
             ->findOrFail($id);
 
-        if (
-            in_array(
-                $message->status,
-                ['sent', 'cancelled']
-            )
-        ) {
+        if (!in_array($message->status, [
+            'pending',
+            'sending',
+        ])) {
             return response()->json([
                 'success' => false,
-                'message' => 'This message cannot be cancelled.',
+                'message' => 'Only pending or sending messages can be cancelled.',
             ], 422);
         }
 
@@ -131,4 +135,6 @@ class MessageController extends Controller
             'data' => $message->fresh(),
         ]);
     }
+
+
 }
