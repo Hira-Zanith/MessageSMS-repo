@@ -30,6 +30,13 @@ class MessageController extends Controller
             );
         }
 
+        if ($request->filled('delivery_status')) {
+            $query->where(
+                'delivery_status',
+                $request->query('delivery_status')
+            );
+        }
+
         if ($request->filled('campaign_id')) {
             $query->where(
                 'campaign_id',
@@ -91,6 +98,8 @@ class MessageController extends Controller
 
         $message->update([
             'status' => 'pending',
+            'delivery_status' => 'pending',
+            'delivered_at' => null,
             'error_message' => null,
         ]);
 
@@ -127,6 +136,7 @@ class MessageController extends Controller
 
         $message->update([
             'status' => 'cancelled',
+            'delivery_status' => 'cancelled',
         ]);
 
         return response()->json([

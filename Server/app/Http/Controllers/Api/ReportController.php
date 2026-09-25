@@ -26,15 +26,11 @@ class ReportController extends Controller
         */
 
         $totalContacts = $user->contacts()->count();
-
         $totalCampaigns = $user->campaigns()->count();
 
         /*
         |--------------------------------------------------------------------------
         | Application message statistics
-        |
-        | messages table:
-        | pending, sending, sent, failed, cancelled
         |--------------------------------------------------------------------------
         */
 
@@ -62,30 +58,37 @@ class ReportController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Provider delivery statistics
-        |
-        | sms_messages table:
-        | pending, sent, delivered, failed, expired, cancelled
+        | Delivery statistics
         |--------------------------------------------------------------------------
         */
 
         $deliveredMessages = $user->messages()
-            ->whereHas('smsMessages', function ($query) {
-                $query->where('status', 'delivered');
-            })
+            ->where('delivery_status', 'delivered')
+            ->count();
+
+        $deliveryFailedMessages = $user->messages()
+            ->where('delivery_status', 'failed')
             ->count();
 
         $expiredMessages = $user->messages()
-            ->whereHas('smsMessages', function ($query) {
-                $query->where('status', 'expired');
-            })
+            ->where('delivery_status', 'expired')
+            ->count();
+
+        $deliveryPendingMessages = $user->messages()
+            ->where('delivery_status', 'pending')
+            ->count();
+
+        $deliverySentMessages = $user->messages()
+            ->where('delivery_status', 'sent')
+            ->count();
+
+        $deliveryCancelledMessages = $user->messages()
+            ->where('delivery_status', 'cancelled')
             ->count();
 
         /*
         |--------------------------------------------------------------------------
         | Delivery rate
-        |
-        | Delivery Rate = Delivered / Sent * 100
         |--------------------------------------------------------------------------
         */
 
@@ -110,13 +113,21 @@ class ReportController extends Controller
 
                 'messages' => [
                     'total' => $totalMessages,
+
+                    // Application status
                     'sent' => $sentMessages,
-                    'delivered' => $deliveredMessages,
                     'failed' => $failedMessages,
-                    'expired' => $expiredMessages,
                     'pending' => $pendingMessages,
                     'sending' => $sendingMessages,
                     'cancelled' => $cancelledMessages,
+
+                    // Delivery status
+                    'delivery_sent' => $deliverySentMessages,
+                    'delivered' => $deliveredMessages,
+                    'delivery_failed' => $deliveryFailedMessages,
+                    'expired' => $expiredMessages,
+                    'delivery_pending' => $deliveryPendingMessages,
+                    'delivery_cancelled' => $deliveryCancelledMessages,
                 ],
 
                 'delivery_rate' => $deliveryRate,
