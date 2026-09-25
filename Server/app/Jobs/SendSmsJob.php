@@ -73,6 +73,7 @@ class SendSmsJob implements ShouldQueue
 
             $message->update([
                 'status' => 'sent',
+                'delivery_status' => 'sent',
                 'sent_at' => now(),
                 'provider_message_id' =>
                     $result['provider_message_id'] ?? null,

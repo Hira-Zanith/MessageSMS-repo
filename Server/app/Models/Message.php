@@ -16,13 +16,16 @@ class Message extends Model
         'phone',
         'message',
         'status',
+        'delivery_status',
         'provider_message_id',
         'error_message',
         'sent_at',
+        'delivered_at',
     ];
 
     protected $casts = [
         'sent_at' => 'datetime',
+        'delivered_at' => 'datetime',
     ];
 
     public function user()
