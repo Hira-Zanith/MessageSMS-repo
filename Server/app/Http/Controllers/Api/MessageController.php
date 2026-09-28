@@ -89,7 +89,10 @@ class MessageController extends Controller
             ->messages()
             ->findOrFail($id);
 
-        if ($message->status !== 'failed') {
+        if (
+            $message->status !== 'failed'
+            && $message->delivery_status !== 'failed'
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'Only failed messages can be retried.',
