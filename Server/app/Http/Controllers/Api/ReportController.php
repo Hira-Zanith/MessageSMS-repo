@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\SmsMessage;
 use App\Models\Message;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -162,17 +161,15 @@ class ReportController extends Controller
     /**
      * Failed messages report
      */
-    public function failed(
-        Request $request
-    ): JsonResponse {
+    public function failed(Request $request): JsonResponse
+    {
         $messages = $request->user()
             ->messages()
-            ->where('status', 'failed')
-            ->with([
-                'contact',
-                'campaign',
-                'smsMessages',
-            ])
+            ->with(['contact', 'campaign', 'smsMessages'])
+            ->where(function ($query) {
+                $query->where('status', 'failed')
+                    ->orWhere('delivery_status', 'failed');
+            })
             ->latest()
             ->paginate(50);
 
@@ -235,15 +232,23 @@ class ReportController extends Controller
         */
 
         $delivered = $campaign->messages()
-            ->whereHas('smsMessages', function ($query) {
-                $query->where('status', 'delivered');
-            })
+            ->where('delivery_status', 'delivered')
+            ->count();
+
+        $deliveryFailed = $campaign->messages()
+            ->where('delivery_status', 'failed')
             ->count();
 
         $expired = $campaign->messages()
-            ->whereHas('smsMessages', function ($query) {
-                $query->where('status', 'expired');
-            })
+            ->where('delivery_status', 'expired')
+            ->count();
+
+        $deliveryPending = $campaign->messages()
+            ->where('delivery_status', 'pending')
+            ->count();
+
+        $deliverySent = $campaign->messages()
+            ->where('delivery_status', 'sent')
             ->count();
 
         /*
@@ -275,8 +280,11 @@ class ReportController extends Controller
                     'total' => $total,
                     'sent' => $sent,
                     'delivered' => $delivered,
-                    'failed' => $failed,
+                    'delivery_failed' => $deliveryFailed,
                     'expired' => $expired,
+                    'delivery_pending' => $deliveryPending,
+                    'delivery_sent' => $deliverySent,
+                    'failed' => $failed,
                     'pending' => $pending,
                     'sending' => $sending,
                     'cancelled' => $cancelled,

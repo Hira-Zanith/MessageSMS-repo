@@ -1,8 +1,7 @@
 <?php
 
 namespace App\Providers;
-
-use App\Services\SMS\MoceanProvider;
+use App\Services\SMS\RammProvider;
 use App\Services\SMS\SmsProviderInterface;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,13 +15,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        
         /*
         |--------------------------------------------------------------------------
         | SMS Provider Binding
         |--------------------------------------------------------------------------
         |
         | Whenever the application requests SmsProviderInterface,
-        | Laravel will automatically provide MoceanProvider.
+        | Laravel will automatically provide RammProvider.
         |
         | Flow:
         |
@@ -30,15 +30,15 @@ class AppServiceProvider extends ServiceProvider
         |     ↓
         | SmsProviderInterface
         |     ↓
-        | MoceanProvider
+        | RammProvider
         |     ↓
-        | Mocean SMS API
+        | RAMM SMS API
         |
         */
 
         $this->app->bind(
             SmsProviderInterface::class,
-            MoceanProvider::class
+            RammProvider::class
         );
     }
 

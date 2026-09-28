@@ -13,12 +13,26 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
-    'mocean' => [
-        'api_token' => env('MOCEAN_API_TOKEN'),
-        'from' => env('MOCEAN_FROM', 'MOCEAN'),
-        'url' => 'https://rest.moceanapi.com/rest/2/sms',
-        'dlr_url' => env('MOCEAN_DLR_URL'),
+    'sms' => [
+        'provider' => env('SMS_PROVIDER', 'ramm'),
+        'from' => env('SMS_FROM', 'ramm_od'),
     ],
+
+    'ramm' => [
+        'login' => env('RAMM_LOGIN'),
+        'api_key' => env('RAMM_API_KEY'),
+        'host' => env('RAMM_HOST'),
+        'sms_endpoint' => env('RAMM_SMS_ENDPOINT'),
+        'status_endpoint' => env('RAMM_STATUS_ENDPOINT'),
+        'from' => env('RAMM_FROM', 'ramm_od'),
+    ],
+
+    // 'mocean' => [
+    //     'api_token' => env('MOCEAN_API_TOKEN'),
+    //     'from' => env('MOCEAN_FROM', 'MOCEAN'),
+    //     'url' => 'https://rest.moceanapi.com/rest/2/sms',
+    //     'dlr_url' => env('MOCEAN_DLR_URL'),
+    // ],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),

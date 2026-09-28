@@ -19,42 +19,47 @@ class SmsService
         ?int $campaignId = null,
         ?int $messageId = null
     ): array {
-        // Create pending message
+        $providerName = config(
+            'services.sms.provider',
+            'ramm'
+        );
+
+        $sender = $from
+            ?? config('services.sms.from');
+
         $smsMessage = SmsMessage::create([
+            'message_id' => $messageId,
             'user_id' => $userId,
             'campaign_id' => $campaignId,
-            'message_id' => $messageId,
             'to' => $to,
-            'from' => $from ?? config('services.mocean.from'),
+            'from' => $sender,
             'message' => $message,
-            'provider' => 'mocean',
+            'provider' => $providerName,
             'status' => 'pending',
         ]);
 
         try {
-            // Send SMS through provider
             $result = $this->provider->send(
                 $to,
                 $message,
-                $from
+                $sender
             );
 
-            // Update database after successful API request
             $smsMessage->update([
                 'status' => 'sent',
-                'provider_message_id' => $result['message_id'] ?? null,
+                'provider_message_id' =>
+                    $result['message_id'] ?? null,
             ]);
 
             return [
                 'success' => true,
                 'sms_message_id' => $smsMessage->id,
-                'provider_message_id' => $result['message_id'] ?? null,
+                'provider_message_id' =>
+                    $result['message_id'] ?? null,
                 'status' => 'sent',
-                'provider' => 'mocean',
+                'provider' => $providerName,
             ];
-
         } catch (\Throwable $e) {
-
             $smsMessage->update([
                 'status' => 'failed',
                 'error_message' => $e->getMessage(),
