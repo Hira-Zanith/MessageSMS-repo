@@ -194,6 +194,7 @@ class CampaignController extends Controller
             'sending',
             'completed',
             'cancelled',
+            'scheduled',
         ])) {
             return response()->json([
                 'success' => false,
@@ -211,6 +212,19 @@ class CampaignController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Campaign has no contacts.',
+            ], 422);
+        }
+        $existingMessages = $campaign->messages()
+            ->whereIn('status', [
+                'sending',
+                'sent',
+            ])
+            ->exists();
+
+        if ($existingMessages) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Campaign already has messages that were sent or are being sent.',
             ], 422);
         }
 
