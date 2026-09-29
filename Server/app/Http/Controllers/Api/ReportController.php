@@ -7,15 +7,13 @@ use App\Models\Message;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-
 class ReportController extends Controller
 {
     /**
      * Dashboard report
      */
-    public function dashboard(
-        Request $request
-    ): JsonResponse {
+    public function dashboard(Request $request): JsonResponse
+    {
         $user = $request->user();
 
         /*
@@ -29,59 +27,62 @@ class ReportController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Application message statistics
+        | Messages
         |--------------------------------------------------------------------------
         */
 
-        $totalMessages = $user->messages()->count();
+        $messages = $user->messages();
 
-        $sentMessages = $user->messages()
+        $totalMessages = (clone $messages)->count();
+
+        // Application status
+        $sentMessages = (clone $messages)
             ->where('status', 'sent')
             ->count();
 
-        $failedMessages = $user->messages()
+        $failedMessages = (clone $messages)
             ->where('status', 'failed')
             ->count();
 
-        $pendingMessages = $user->messages()
+        $pendingMessages = (clone $messages)
             ->where('status', 'pending')
             ->count();
 
-        $sendingMessages = $user->messages()
+        $sendingMessages = (clone $messages)
             ->where('status', 'sending')
             ->count();
 
-        $cancelledMessages = $user->messages()
+        $cancelledMessages = (clone $messages)
             ->where('status', 'cancelled')
             ->count();
 
         /*
         |--------------------------------------------------------------------------
-        | Delivery statistics
+        | Delivery status
         |--------------------------------------------------------------------------
         */
 
-        $deliveredMessages = $user->messages()
+        $deliveredMessages = (clone $messages)
             ->where('delivery_status', 'delivered')
             ->count();
 
-        $deliveryFailedMessages = $user->messages()
+        $deliveryFailedMessages = (clone $messages)
             ->where('delivery_status', 'failed')
             ->count();
 
-        $expiredMessages = $user->messages()
+        $expiredMessages = (clone $messages)
             ->where('delivery_status', 'expired')
             ->count();
 
-        $deliveryPendingMessages = $user->messages()
+        $deliveryPendingMessages = (clone $messages)
             ->where('delivery_status', 'pending')
             ->count();
 
-        $deliverySentMessages = $user->messages()
+        $deliverySentMessages = (clone $messages)
             ->where('delivery_status', 'sent')
             ->count();
 
-        $deliveryCancelledMessages = $user->messages()
+        $deliveryCancelledMessages = (clone $messages)
             ->where('delivery_status', 'cancelled')
             ->count();
 
@@ -89,11 +90,19 @@ class ReportController extends Controller
         |--------------------------------------------------------------------------
         | Delivery rate
         |--------------------------------------------------------------------------
+        |
+        | Pending messages are not included.
+        |
+        | Delivery Rate =
+        | Delivered / (Delivered + Failed) * 100
+        |
         */
 
-        $deliveryRate = $sentMessages > 0
+        $deliveryTotal = $deliveredMessages + $deliveryFailedMessages;
+
+        $deliveryRate = $deliveryTotal > 0
             ? round(
-                ($deliveredMessages / $sentMessages) * 100,
+                ($deliveredMessages / $deliveryTotal) * 100,
                 2
             )
             : 0;
@@ -101,6 +110,7 @@ class ReportController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Dashboard report retrieved successfully.',
+
             'data' => [
                 'contacts' => [
                     'total' => $totalContacts,
@@ -137,9 +147,8 @@ class ReportController extends Controller
     /**
      * Sent messages report
      */
-    public function sent(
-        Request $request
-    ): JsonResponse {
+    public function sent(Request $request): JsonResponse
+    {
         $messages = $request->user()
             ->messages()
             ->where('status', 'sent')
@@ -165,7 +174,11 @@ class ReportController extends Controller
     {
         $messages = $request->user()
             ->messages()
-            ->with(['contact', 'campaign', 'smsMessages'])
+            ->with([
+                'contact',
+                'campaign',
+                'smsMessages',
+            ])
             ->where(function ($query) {
                 $query->where('status', 'failed')
                     ->orWhere('delivery_status', 'failed');
@@ -203,25 +216,27 @@ class ReportController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $total = $campaign->messages()->count();
+        $messages = $campaign->messages();
 
-        $sent = $campaign->messages()
+        $total = (clone $messages)->count();
+
+        $sent = (clone $messages)
             ->where('status', 'sent')
             ->count();
 
-        $failed = $campaign->messages()
+        $failed = (clone $messages)
             ->where('status', 'failed')
             ->count();
 
-        $pending = $campaign->messages()
+        $pending = (clone $messages)
             ->where('status', 'pending')
             ->count();
 
-        $sending = $campaign->messages()
+        $sending = (clone $messages)
             ->where('status', 'sending')
             ->count();
 
-        $cancelled = $campaign->messages()
+        $cancelled = (clone $messages)
             ->where('status', 'cancelled')
             ->count();
 
@@ -231,37 +246,44 @@ class ReportController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $delivered = $campaign->messages()
+        $delivered = (clone $messages)
             ->where('delivery_status', 'delivered')
             ->count();
 
-        $deliveryFailed = $campaign->messages()
+        $deliveryFailed = (clone $messages)
             ->where('delivery_status', 'failed')
             ->count();
 
-        $expired = $campaign->messages()
+        $expired = (clone $messages)
             ->where('delivery_status', 'expired')
             ->count();
 
-        $deliveryPending = $campaign->messages()
+        $deliveryPending = (clone $messages)
             ->where('delivery_status', 'pending')
             ->count();
 
-        $deliverySent = $campaign->messages()
+        $deliverySent = (clone $messages)
             ->where('delivery_status', 'sent')
+            ->count();
+
+        $deliveryCancelled = (clone $messages)
+            ->where('delivery_status', 'cancelled')
             ->count();
 
         /*
         |--------------------------------------------------------------------------
         | Delivery rate
-        |
-        | Delivered / Sent * 100
         |--------------------------------------------------------------------------
+        |
+        | Pending messages are not included.
+        |
         */
 
-        $deliveryRate = $sent > 0
+        $deliveryTotal = $delivered + $deliveryFailed;
+
+        $deliveryRate = $deliveryTotal > 0
             ? round(
-                ($delivered / $sent) * 100,
+                ($delivered / $deliveryTotal) * 100,
                 2
             )
             : 0;
@@ -269,6 +291,7 @@ class ReportController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Campaign report retrieved successfully.',
+
             'data' => [
                 'campaign' => [
                     'id' => $campaign->id,
@@ -278,16 +301,21 @@ class ReportController extends Controller
 
                 'messages' => [
                     'total' => $total,
+
+                    // Application status
                     'sent' => $sent,
-                    'delivered' => $delivered,
-                    'delivery_failed' => $deliveryFailed,
-                    'expired' => $expired,
-                    'delivery_pending' => $deliveryPending,
-                    'delivery_sent' => $deliverySent,
                     'failed' => $failed,
                     'pending' => $pending,
                     'sending' => $sending,
                     'cancelled' => $cancelled,
+
+                    // Delivery status
+                    'delivery_sent' => $deliverySent,
+                    'delivered' => $delivered,
+                    'delivery_failed' => $deliveryFailed,
+                    'expired' => $expired,
+                    'delivery_pending' => $deliveryPending,
+                    'delivery_cancelled' => $deliveryCancelled,
                 ],
 
                 'delivery_rate' => $deliveryRate,
@@ -295,3 +323,4 @@ class ReportController extends Controller
         ]);
     }
 }
+
