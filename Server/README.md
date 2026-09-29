@@ -1,59 +1,485 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# MessageSMS Backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel REST API backend for **MessageSMS** — an SMS campaign management system.
 
-## About Laravel
+## 🚀 Project Status
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Backend Status: Ready for Frontend Integration**
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Frontend integration flow:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```text
+Login
+  ↓
+Contacts
+  ↓
+Campaigns
+  ↓
+Send SMS
+  ↓
+Messages
+  ↓
+Reports Dashboard
+```
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## 🛠️ Tech Stack
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+* PHP 8.2+
+* Laravel 12
+* Laravel Sanctum
+* MySQL
+* Mocean SMS API
+* Laravel Queue
+* REST API
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## 📁 Project Structure
 
-### Premium Partners
+```text
+server/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   └── Requests/
+│   ├── Jobs/
+│   ├── Models/
+│   └── Services/
+│
+├── database/
+│   ├── migrations/
+│   └── seeders/
+│
+├── routes/
+│   └── api.php
+│
+├── .env
+├── composer.json
+└── artisan
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## ⚙️ Installation
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Clone the repository:
 
-## Code of Conduct
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd MessageSMS-repo/server
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Install PHP dependencies:
 
-## Security Vulnerabilities
+```bash
+composer install
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Copy environment file:
 
-## License
+```bash
+copy .env.example .env
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Generate application key:
+
+```bash
+php artisan key:generate
+```
+
+Configure your database in `.env`:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=MessageSMS-db
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Run migrations:
+
+```bash
+php artisan migrate
+```
+
+Clear cache:
+
+```bash
+php artisan optimize:clear
+```
+
+Start Laravel server:
+
+```bash
+php artisan serve
+```
+
+API will normally run at:
+
+```text
+http://127.0.0.1:8000
+```
+
+---
+
+# 🔐 Authentication
+
+MessageSMS uses **Laravel Sanctum Bearer Token authentication**.
+
+### Login
+
+```http
+POST /api/login
+```
+
+Example request:
+
+```json
+{
+    "email": "user@example.com",
+    "password": "password"
+}
+```
+
+Example response:
+
+```json
+{
+    "success": true,
+    "message": "Login successful.",
+    "data": {
+        "user": {},
+        "token": "YOUR_ACCESS_TOKEN"
+    }
+}
+```
+
+For protected endpoints, send:
+
+```http
+Authorization: Bearer YOUR_ACCESS_TOKEN
+Accept: application/json
+```
+
+---
+
+# 👤 Contacts API
+
+### Get Contacts
+
+```http
+GET /api/contacts
+```
+
+### Create Contact
+
+```http
+POST /api/contacts
+```
+
+Example:
+
+```json
+{
+    "name": "John Doe",
+    "phone": "85512345678"
+}
+```
+
+### Show Contact
+
+```http
+GET /api/contacts/{id}
+```
+
+### Update Contact
+
+```http
+PUT /api/contacts/{id}
+```
+
+### Delete Contact
+
+```http
+DELETE /api/contacts/{id}
+```
+
+### Import Contacts
+
+```http
+POST /api/contacts/import
+```
+
+---
+
+# 📢 Campaign API
+
+### Get Campaigns
+
+```http
+GET /api/campaigns
+```
+
+### Create Campaign
+
+```http
+POST /api/campaigns
+```
+
+Example:
+
+```json
+{
+    "name": "Promotion Campaign",
+    "message": "Hello! This is our promotion."
+}
+```
+
+### Show Campaign
+
+```http
+GET /api/campaigns/{id}
+```
+
+### Send Campaign
+
+```http
+POST /api/campaigns/{id}/send
+```
+
+The campaign sends SMS messages through the configured SMS provider.
+
+---
+
+# 💬 Messages API
+
+### Get Messages
+
+```http
+GET /api/messages
+```
+
+### Show Message
+
+```http
+GET /api/messages/{id}
+```
+
+### Retry Message
+
+```http
+POST /api/messages/{id}/retry
+```
+
+### Cancel Message
+
+```http
+POST /api/messages/{id}/cancel
+```
+
+---
+
+# 📊 Reports API
+
+### Dashboard
+
+```http
+GET /api/reports/dashboard
+```
+
+The dashboard provides SMS statistics such as:
+
+```text
+Contacts
+Campaigns
+Messages
+Sent
+Pending
+Delivered
+Failed
+Delivery Rate
+```
+
+### Campaign Report
+
+```http
+GET /api/reports/campaigns/{id}
+```
+
+Example response structure:
+
+```json
+{
+    "success": true,
+    "data": {
+        "campaign": {},
+        "messages": {
+            "total": 0,
+            "sent": 0,
+            "failed": 0,
+            "pending": 0
+        },
+        "delivery": {
+            "sent": 0,
+            "delivered": 0,
+            "failed": 0,
+            "expired": 0,
+            "pending": 0,
+            "cancelled": 0
+        },
+        "delivery_rate": 0
+    }
+}
+```
+
+---
+
+# 📱 SMS Provider
+
+MessageSMS integrates with **Mocean SMS API**.
+
+Environment configuration:
+
+```env
+MOCEAN_API_KEY=
+MOCEAN_API_SECRET=
+MOCEAN_FROM=MOCEAN
+```
+
+SMS sending is handled through Laravel Queue.
+
+Run queue worker:
+
+```bash
+php artisan queue:work
+```
+
+---
+
+# 🔄 SMS Delivery Report
+
+Mocean delivery reports are handled by the webhook endpoint:
+
+```http
+PUT /api/webhooks/mocean/delivery
+```
+
+The webhook updates SMS delivery status such as:
+
+```text
+delivered
+failed
+expired
+pending
+```
+
+---
+
+# 🧪 Testing
+
+Run Laravel tests:
+
+```bash
+php artisan test
+```
+
+Test API endpoints using **Postman**.
+
+Recommended testing order:
+
+```text
+1. Login
+2. Copy Bearer Token
+3. Get Contacts
+4. Create Contact
+5. Create Campaign
+6. Send Campaign
+7. Check Messages
+8. Check Delivery Status
+9. Check Reports
+```
+
+---
+
+# 🌐 Frontend Integration
+
+Frontend developers should configure the API base URL:
+
+```text
+http://127.0.0.1:8000/api
+```
+
+For production, replace it with the production API URL.
+
+Example frontend request:
+
+```javascript
+fetch(`${API_URL}/contacts`, {
+    headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json"
+    }
+});
+```
+
+---
+
+# 🔒 Environment
+
+Do **not** commit `.env` to Git.
+
+The following files should remain private:
+
+```text
+.env
+API keys
+API secrets
+Database passwords
+Access tokens
+```
+
+`.env.example` should be committed instead.
+
+---
+
+# 📌 Git Workflow
+
+Create a feature branch:
+
+```bash
+git checkout -b feature/frontend-integration
+```
+
+Pull latest backend changes:
+
+```bash
+git pull origin backend
+```
+
+Check status:
+
+```bash
+git status
+```
+
+---
+
+# 👨‍💻 Backend
+
+**MessageSMS Backend**
+
+Backend is ready for frontend integration.
+
+```text
+Backend
+   ↓
+REST API
+   ↓
+Frontend
+   ↓
+Login → Contacts → Campaign → Send SMS → Messages → Reports
+```
