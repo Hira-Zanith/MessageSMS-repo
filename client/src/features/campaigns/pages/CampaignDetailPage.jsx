@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { campaignApi } from '../../../services/campaignApi';
+import { messageApi } from '../../../services/messageApi';
 import toast from 'react-hot-toast';
 import {
   ArrowLeftIcon,
+  ChartBarIcon,
   CheckCircleIcon,
   XCircleIcon,
   ClockIcon,
   ArrowPathIcon,
   PlayIcon,
+  PaperAirplaneIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
 
@@ -20,10 +23,57 @@ export default function CampaignDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [report, setReport] = useState(null);
+  const [reportLoading, setReportLoading] = useState(true);
 
   useEffect(() => {
     fetchCampaign();
+
+    if (id && id !== "new") {
+      fetchCampaignReport();
+      fetchCampaignMessages();
+    }
   }, [id]);
+
+  const fetchCampaignReport = async () => {
+    try {
+      setReportLoading(true);
+  
+      const response = await campaignApi.getCampaignStats(id);
+  
+      console.log("📊 Campaign report:", response.data);
+  
+      const payload = response?.data;
+      setReport(payload?.data || payload);
+    } catch (error) {
+      console.error("❌ Error fetching campaign report:", error);
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  const fetchCampaignMessages = async () => {
+    try {
+      const response = await messageApi.getMessages({
+        campaign_id: id,
+      });
+  
+      console.log("📨 Campaign messages:", response.data);
+  
+      const payload = response?.data;
+  
+      const messageData =
+        payload?.data?.data ??
+        payload?.data ??
+        payload ??
+        [];
+  
+      setMessages(Array.isArray(messageData) ? messageData : []);
+    } catch (error) {
+      console.error("❌ Error fetching campaign messages:", error);
+      setMessages([]);
+    }
+  };
 
   const fetchCampaign = async () => {
     try {
@@ -59,6 +109,8 @@ export default function CampaignDetailPage() {
       await campaignApi.sendCampaign(id);
       toast.success('កំពុងផ្ញើ Campaign...');
       fetchCampaign();
+      fetchCampaignReport();
+      fetchCampaignMessages();
     } catch (error) {
       toast.error(error.response?.data?.message || 'មិនអាចផ្ញើបានទេ');
     }
@@ -77,7 +129,7 @@ export default function CampaignDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
+      <div classNa  me="flex justify-center items-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
         <span className="ml-3 text-gray-600">កំពុងផ្ុក...</span>
       </div>
@@ -127,9 +179,18 @@ export default function CampaignDetailPage() {
     ? messages 
     : messages.filter((m) => m.status === filter);
 
-  const totalRecipients = campaign.total_recipients || 0;
-  const sentCount = campaign.sent_count || 0;
-  const failedCount = campaign.failed_count || 0;
+    const totalRecipients =
+    campaign.total_contacts ??
+    campaign.total_recipients ??
+    0;
+  
+  const sentCount =
+    campaign.sent_count ??
+    0;
+  
+  const failedCount =
+    campaign.failed_count ??
+    0;
   const successRate = totalRecipients > 0 
     ? ((sentCount / totalRecipients) * 100).toFixed(1) 
     : 0;
@@ -200,6 +261,120 @@ export default function CampaignDetailPage() {
             {campaign.message || 'No message available'}
           </p>
         </div>
+      </div>
+      {/* Campaign Report */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-3">
+            <ChartBarIcon className="w-6 h-6 text-primary-500" />
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900">
+                Campaign Report
+              </h3>
+              <p className="text-sm text-gray-500">
+                SMS delivery statistics
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchCampaignReport}
+            disabled={reportLoading}
+            className="inline-flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50"
+          >
+            <ArrowPathIcon
+              className={`w-4 h-4 ${reportLoading ? 'animate-spin' : ''}`}
+            />
+            Refresh
+          </button>
+        </div>
+
+        {reportLoading ? (
+          <div className="py-8 text-center text-gray-500">
+            Loading report...
+          </div>
+        ) : report ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-gray-50 rounded-xl p-4">
+                <p className="text-sm text-gray-500">Total Messages</p>
+                <p className="text-2xl font-bold text-gray-900 mt-1">
+                  {report.messages?.total ?? 0}
+                </p>
+              </div>
+
+              <div className="bg-blue-50 rounded-xl p-4">
+                <p className="text-sm text-blue-600">Sent</p>
+                <p className="text-2xl font-bold text-blue-700 mt-1">
+                  {report.messages?.sent ?? 0}
+                </p>
+              </div>
+
+              <div className="bg-green-50 rounded-xl p-4">
+                <p className="text-sm text-green-600">Delivered</p>
+                <p className="text-2xl font-bold text-green-700 mt-1">
+                  {report.messages?.delivered ?? 0}
+                </p>
+              </div>
+
+              <div className="bg-red-50 rounded-xl p-4">
+                <p className="text-sm text-red-600">Failed</p>
+                <p className="text-2xl font-bold text-red-700 mt-1">
+                  {report.messages?.failed ?? 0}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+              <div className="bg-yellow-50 rounded-xl p-4">
+                <p className="text-sm text-yellow-700">Pending</p>
+                <p className="text-2xl font-bold text-yellow-700 mt-1">
+                  {report.messages?.pending ?? 0}
+                </p>
+              </div>
+
+              <div className="bg-purple-50 rounded-xl p-4">
+                <p className="text-sm text-purple-700">Delivery Failed</p>
+                <p className="text-2xl font-bold text-purple-700 mt-1">
+                  {report.messages?.delivery_failed ?? 0}
+                </p>
+              </div>
+
+              <div className="bg-indigo-50 rounded-xl p-4">
+                <p className="text-sm text-indigo-700">Delivery Rate</p>
+                <p className="text-2xl font-bold text-indigo-700 mt-1">
+                  {report.delivery_rate ?? 0}%
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-gray-500">Delivery Progress</span>
+                <span className="font-semibold text-gray-700">
+                  {report.delivery_rate ?? 0}%
+                </span>
+              </div>
+
+              <div className="w-full bg-gray-200 rounded-full h-3">
+                <div
+                  className="bg-green-500 h-3 rounded-full transition-all"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.max(0, Number(report.delivery_rate) || 0)
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="py-8 text-center text-gray-500">
+            មិនមាន Campaign Report ទេ
+          </div>
+        )}
       </div>
 
       {/* SMS Messages Table */}

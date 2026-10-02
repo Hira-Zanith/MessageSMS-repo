@@ -87,7 +87,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <Link
-          to="/campaigns/new"
+          to="/campaigns/create"
           className="inline-flex items-center gap-2 px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white font-semibold rounded-lg transition-colors shadow-lg shadow-primary-500/30"
         >
           <ArrowTrendingUpIcon className="w-5 h-5" />
@@ -230,7 +230,7 @@ export default function DashboardPage() {
             </p>
             <div className="space-y-3">
               <Link
-                to="/campaigns/new"
+                to="/campaigns/create"
                 className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors group"
               >
                 <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center group-hover:bg-orange-200 transition-colors">

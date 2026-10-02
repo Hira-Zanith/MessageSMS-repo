@@ -11,6 +11,9 @@ import ContactImportPage from './features/contacts/pages/ContactImportPage';
 import CampaignListPage from './features/campaigns/pages/CampaignListPage';
 import CampaignCreatePage from './features/campaigns/pages/CampaignCreatePage';
 import CampaignDetailPage from './features/campaigns/pages/CampaignDetailPage';
+import MessageListPage from './features/messages/pages/MessageListPage';
+import MessageDetailPage from './features/messages/pages/MessageDetailPage';
+import ReportsDashboardPage from './features/reports/pages/ReportsDashboardPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 function App() {
@@ -39,6 +42,13 @@ function App() {
             <Route path="/campaigns" element={<CampaignListPage />} />
             <Route path="/campaigns/create" element={<CampaignCreatePage />} />
             <Route path="/campaigns/:id" element={<CampaignDetailPage />} />
+
+            {/* Messages Routes */}
+            <Route path="/messages" element={<MessageListPage />} />
+            <Route path="/messages/:id" element={<MessageDetailPage />} />
+
+            {/* Reportes Routes */}
+            <Route path="/reports" element={<ReportsDashboardPage />} />
           </Route>
         </Route>
 
