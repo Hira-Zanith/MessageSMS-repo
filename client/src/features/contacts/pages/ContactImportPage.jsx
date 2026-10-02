@@ -45,7 +45,7 @@ export default function ContactImportPage() {
       const { data } = await contactApi.importContacts(formData);
       
       toast.success(
-        `Import ជោគជ័យ! បន្ថែម ${data.imported || 0} contacts`
+        `Import ជោគជ័យ! បន្ថែម ${data.data?.success_rows || 0} contacts`
       );
       navigate('/contacts');
     } catch (error) {
@@ -76,15 +76,21 @@ export default function ContactImportPage() {
             <div className="space-y-1 text-center">
               <DocumentTextIcon className="mx-auto h-12 w-12 text-gray-400" />
               <div className="flex text-sm text-gray-600 justify-center">
-                <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary-600 hover:text-primary-500 focus-within:outline-none">
-                  <span>Upload a file</span>
-                  <input
-                    type="file"
-                    className="sr-only"
-                    accept=".csv,.xlsx,.xls"
-                    onChange={handleFileChange}
-                  />
-                </label>
+              <label
+                htmlFor="contact-file"
+                className="relative cursor-pointer bg-white rounded-md font-medium text-primary-600 hover:text-primary-500 focus-within:outline-none"
+              >
+                <span>Upload a file</span>
+
+                <input
+                  id="contact-file"
+                  name="file"
+                  type="file"
+                  className="sr-only"
+                  accept=".csv,.xlsx,.xls"
+                  onChange={handleFileChange}
+                />
+              </label>
                 <p className="pl-1">or drag and drop</p>
               </div>
               <p className="text-xs text-gray-500">CSV, Excel up to 10MB</p>

@@ -5,6 +5,7 @@ import {
   UsersIcon,
   DocumentTextIcon,
   ChatBubbleLeftRightIcon,
+  EnvelopeIcon,
   ChartBarIcon,
   Cog6ToothIcon,
   ArrowRightOnRectangleIcon,
@@ -25,7 +26,7 @@ export default function AdminLayout() {
     { name: 'Overview', to: '/', icon: HomeIcon },
     { name: 'Contacts', to: '/contacts', icon: UsersIcon },
     { name: 'Campaigns', to: '/campaigns', icon: ChatBubbleLeftRightIcon },
-    { name: 'Message History', to: '/messages', icon: DocumentTextIcon },
+    { name: 'Messages', to: '/messages', icon: EnvelopeIcon },
     { name: 'Reports', to: '/reports', icon: ChartBarIcon },
     { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
   ];
