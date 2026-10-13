@@ -12,15 +12,18 @@ class Campaign extends Model
     protected $fillable = [
         'user_id',
         'name',
-        'message',
+        'message',  
+        'contact_import_ids',
         'status',
         'scheduled_at',
         'total_contacts',
+        'total_imported_contacts',
         'sent_count',
         'failed_count',
     ];
 
     protected $casts = [
+        'contact_import_ids' => 'array',
         'scheduled_at' => 'datetime',
         'total_contacts' => 'integer',
         'sent_count' => 'integer',

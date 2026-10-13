@@ -14,22 +14,29 @@ class ContactsImport implements ToCollection, WithHeadingRow
     public int $successRows = 0;
     public int $failedRows = 0;
 
+    public function __construct(
+        protected int $contactImportId
+    ) {
+    }
+
     public function collection(Collection $rows)
     {
+        $userId = Auth::id();
+        $seen = [];
+
         foreach ($rows as $row) {
             $this->totalRows++;
 
-            $name = trim((string) ($row['name'] ?? ''));
             $phone = trim((string) ($row['phone'] ?? ''));
-            $email = trim((string) ($row['email'] ?? ''));
-            $group = trim((string) ($row['group'] ?? ''));
 
-            if ($name === '' || $phone === '') {
+            // phone ទទេ ឬស្ទួនក្នុងឯកសារតែមួយ
+            if ($phone === '' || isset($seen[$phone])) {
                 $this->failedRows++;
                 continue;
             }
+            $seen[$phone] = true;
 
-            $exists = Contact::where('user_id', Auth::id())
+            $exists = Contact::where('user_id', $userId)
                 ->where('phone', $phone)
                 ->exists();
 
@@ -39,12 +46,11 @@ class ContactsImport implements ToCollection, WithHeadingRow
             }
 
             Contact::create([
-                'user_id' => Auth::id(),
-                'name' => $name,
-                'phone' => $phone,
-                'email' => $email !== '' ? $email : null,
-                'group' => $group !== '' ? $group : null,
-                'is_active' => true,
+                'user_id'           => $userId,
+                'contact_import_id' => $this->contactImportId,
+                'name'              => $phone, // ប្រើ phone ជាឈ្មោះ បើមិនប្តូរ column ជា nullable
+                'phone'             => $phone,
+                'is_active'         => true,
             ]);
 
             $this->successRows++;

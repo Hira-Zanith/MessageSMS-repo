@@ -15,14 +15,33 @@ use Illuminate\Support\Facades\DB;
 
 class CampaignController extends Controller
 {
-    /**
+    /** 
      * Get all campaigns
      */
     public function index(Request $request): JsonResponse
     {
-        $campaigns = $request->user()
+        $query = $request->user()
             ->campaigns()
-            ->withCount('contacts')
+            ->withCount('contacts');
+
+    
+        // Search by campaign name or message
+        if ($request->filled('search')) {
+            $search = trim($request->input('search'));
+
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                ->orWhere('message', 'like', "%{$search}%");
+                
+            });
+        }
+
+        // Filter by status
+        if ($request->filled('filter') && $request->input('filter') !== 'all') {
+            $query->where('status', $request->input('filter'));
+        }
+
+        $campaigns = $query
             ->latest()
             ->get();
 
@@ -36,48 +55,69 @@ class CampaignController extends Controller
     /**
      * Create campaign
      */
-    public function store(
-        StoreCampaignRequest $request
-    ): JsonResponse {
-        $user = $request->user();
+    public function store(StoreCampaignRequest $request): JsonResponse
+    {
+        $user       = $request->user();
+        $contactIds = $request->validated('contact_ids') ?? [];
+        $importIds  = $request->validated('contact_import_ids') ?? [];
 
-        // Security:
-        // Only allow contacts belonging to current user.
-        $contacts = $user->contacts()
-            ->whereIn(
-                'id',
-                $request->validated('contact_ids')
-            )
-            ->get();
+        // 1) ពិនិត្យ imports ជារបស់ user
+        $imports = collect();
+        if (!empty($importIds)) {
+            $imports = $user->contactImports()->whereIn('id', $importIds)->get();
 
-        if (
-            $contacts->count() !==
-            count($request->validated('contact_ids'))
-        ) {
-            return response()->json([
-                'success' => false,
-                'message' => 'One or more contacts do not belong to you.',
-            ], 403);
+            if ($imports->count() !== count($importIds)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'One or more contact imports do not belong to you.',
+                ], 403);
+            }
         }
 
-        $campaign = DB::transaction(function () use (
-            $request,
-            $user,
-            $contacts
-        ) {
+        // 2) ពិនិត្យ contacts ជារបស់ user
+        $selectedContacts = collect();
+        if (!empty($contactIds)) {
+            $selectedContacts = $user->contacts()->whereIn('id', $contactIds)->get();
+
+            if ($selectedContacts->count() !== count($contactIds)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'One or more contacts do not belong to you.',
+                ], 403);
+            }
+        }
+
+        // 3) contacts ពី imports
+        $importContacts = collect();
+        if (!empty($importIds)) {
+            $importContacts = $user->contacts()
+                ->whereIn('contact_import_id', $importIds)
+                ->where('is_active', true)
+                ->get();
+        }
+
+        // 4) បូកបញ្ចូល + ដកស្ទួន (តាម id)
+        $contacts = $selectedContacts->merge($importContacts)->unique('id')->values();
+
+        if ($contacts->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No contacts found for this campaign.',
+            ], 422);
+        }
+
+        $campaign = DB::transaction(function () use ($request, $user, $contacts, $imports, $importIds) {
             $campaign = $user->campaigns()->create([
-                'name' => $request->validated('name'),
-                'message' => $request->validated('message'),
-                'status' => $request->filled('scheduled_at')
-                    ? 'scheduled'
-                    : 'draft',
-                'scheduled_at' => $request->validated('scheduled_at'),
-                'total_contacts' => $contacts->count(),
+                'name'                    => $request->validated('name'),
+                'message'                 => $request->validated('message'),
+                'status'                  => $request->filled('scheduled_at') ? 'scheduled' : 'draft',
+                'scheduled_at'            => $request->validated('scheduled_at'),
+                'contact_import_ids'      => $importIds,
+                'total_contacts'          => $contacts->count(),
+                'total_imported_contacts' => $imports->count(),
             ]);
 
-            $campaign->contacts()->attach(
-                $contacts->pluck('id')
-            );
+            $campaign->contacts()->attach($contacts->pluck('id'));
 
             return $campaign;
         });
@@ -85,7 +125,7 @@ class CampaignController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Campaign created successfully.',
-            'data' => $campaign->load('contacts'),
+            'data'    => $campaign->load('contacts'),
         ], 201);
     }
 
@@ -183,7 +223,6 @@ class CampaignController extends Controller
             ->campaigns()
             ->with('contacts')
             ->findOrFail($id);
-
         /*
         |--------------------------------------------------------------------------
         | Validate Campaign Status
@@ -301,6 +340,7 @@ class CampaignController extends Controller
             'message' => 'Campaign queued successfully.',
             'data' => [
                 'campaign_id' => $campaign->id,
+                'contact_import_ids' => $campaign->contact_import_ids,
                 'status' => 'sending',
                 'total_contacts' => count($messageIds),
                 'queued_messages' => count($messageIds),
