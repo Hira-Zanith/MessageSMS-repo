@@ -13,9 +13,9 @@ import {
 import { campaignApi } from '../../../services/campaignApi';
 
 import CampaignStepper from '../components/CampaignStepper';
-import ContactSelector from '../components/ContactSelector';
 import MessageEditor from '../components/MessageEditor';
 import CampaignReview from '../components/CampaignReview';
+import RecipientSelector from '../components/RecipientSelector';
 
 export default function CampaignCreatePage() {
   const navigate = useNavigate();
@@ -28,24 +28,22 @@ export default function CampaignCreatePage() {
     message: '',
   });
 
+  const [selectedImportIds, setSelectedImportIds] = useState([]);
   const [selectedContacts, setSelectedContacts] = useState([]);
 
-  const canProceedStep1 = selectedContacts.length > 0;
+  const canProceedStep1 =
+    selectedImportIds.length > 0 || selectedContacts.length > 0;
 
   const canProceedStep2 =
     formData.name.trim() !== '' &&
     formData.message.trim() !== '';
 
   const handleNext = () => {
-    setStep((currentStep) =>
-      Math.min(currentStep + 1, 4)
-    );
+    setStep((currentStep) => Math.min(currentStep + 1, 4));
   };
 
   const handlePrev = () => {
-    setStep((currentStep) =>
-      Math.max(currentStep - 1, 1)
-    );
+    setStep((currentStep) => Math.max(currentStep - 1, 1));
   };
 
   const handleSubmit = async () => {
@@ -61,8 +59,8 @@ export default function CampaignCreatePage() {
       return;
     }
 
-    if (selectedContacts.length === 0) {
-      toast.error('សូមជ្រើសរើស Contacts យ៉ាងហោចណាស់ 1');
+    if (selectedImportIds.length === 0 && selectedContacts.length === 0) {
+      toast.error('សូមជ្រើសរើស Import ឬ Contact យ៉ាងហោចណាស់ 1');
       setStep(1);
       return;
     }
@@ -70,13 +68,19 @@ export default function CampaignCreatePage() {
     try {
       setSubmitting(true);
 
-      const response = await campaignApi.createCampaign({
+      const payload = {
         name: formData.name.trim(),
         message: formData.message.trim(),
-        contact_ids: selectedContacts.map(
-          (contact) => contact.id
-        ),
-      });
+      };
+
+      if (selectedContacts.length > 0) {
+        payload.contact_ids = selectedContacts;
+      }
+      if (selectedImportIds.length > 0) {
+        payload.contact_import_ids = selectedImportIds;
+      }
+
+      const response = await campaignApi.createCampaign(payload);
 
       console.log('Create campaign response:', response);
 
@@ -86,8 +90,14 @@ export default function CampaignCreatePage() {
     } catch (error) {
       console.error('Create campaign error:', error);
 
+      const data = error.response?.data;
+      const firstValidationError = data?.errors
+        ? Object.values(data.errors).flat()[0]
+        : null;
+
       toast.error(
-        error.response?.data?.message ||
+        firstValidationError ||
+          data?.message ||
           'មិនអាចបង្កើត Campaign បានទេ'
       );
     } finally {
@@ -126,7 +136,9 @@ export default function CampaignCreatePage() {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 min-h-[400px]">
         {/* Step 1 */}
         {step === 1 && (
-          <ContactSelector
+          <RecipientSelector
+            selectedImportIds={selectedImportIds}
+            setSelectedImportIds={setSelectedImportIds}
             selectedContacts={selectedContacts}
             setSelectedContacts={setSelectedContacts}
           />
@@ -145,6 +157,7 @@ export default function CampaignCreatePage() {
           <CampaignReview
             formData={formData}
             selectedContacts={selectedContacts}
+            selectedImportIds={selectedImportIds}
           />
         )}
 
@@ -168,30 +181,28 @@ export default function CampaignCreatePage() {
             {/* Summary */}
             <div className="max-w-md mx-auto bg-gray-50 rounded-lg p-5 text-left space-y-3">
               <div className="flex justify-between gap-4">
-                <span className="text-gray-500">
-                  Campaign
-                </span>
-
+                <span className="text-gray-500">Campaign</span>
                 <span className="font-medium text-gray-900 text-right">
                   {formData.name}
                 </span>
               </div>
 
               <div className="flex justify-between gap-4">
-                <span className="text-gray-500">
-                  Contacts
-                </span>
-
+                <span className="text-gray-500">Imports</span>
                 <span className="font-medium text-gray-900">
-                  {selectedContacts.length}
+                  {selectedImportIds.length}
                 </span>
               </div>
 
-              <div>
-                <p className="text-gray-500 mb-1">
-                  Message
-                </p>
+              {/* <div className="flex justify-between gap-4">
+                <span className="text-gray-500">Contacts</span>
+                <span className="font-medium text-gray-900">
+                {selectedContacts.length}
+                </span>
+              </div> */}
 
+              <div>
+                <p className="text-gray-500 mb-1">Message</p>
                 <p className="text-gray-900 text-sm break-words">
                   {formData.message}
                 </p>
@@ -199,11 +210,9 @@ export default function CampaignCreatePage() {
             </div>
 
             <p className="text-sm text-gray-500">
-              Campaign នឹងត្រូវបានបង្កើតជា{' '}
-              <strong>Draft</strong>។
+              Campaign នឹងត្រូវបានបង្កើតជា <strong>Draft</strong>។
               <br />
-              អ្នកអាចចុច <strong>Send</strong> ពេលក្រោយ
-              ដើម្បីផ្ញើ SMS។
+              អ្នកអាចចុច <strong>Send</strong> ពេលក្រោយ ដើម្បីផ្ញើ SMS។
             </p>
           </div>
         )}
@@ -234,7 +243,6 @@ export default function CampaignCreatePage() {
             className="px-6 py-2 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
           >
             Next
-
             <ChevronRightIcon className="w-5 h-5" />
           </button>
         ) : (
@@ -247,13 +255,11 @@ export default function CampaignCreatePage() {
             {submitting ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-
                 Creating...
               </>
             ) : (
               <>
                 <PaperAirplaneIcon className="w-5 h-5" />
-
                 Create Campaign
               </>
             )}
@@ -263,4 +269,3 @@ export default function CampaignCreatePage() {
     </div>
   );
 }
-

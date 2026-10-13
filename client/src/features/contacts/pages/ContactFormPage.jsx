@@ -11,7 +11,7 @@ const contactSchema = z.object({
   phone: z
     .string()
     .min(9, 'លេខទូរស័ព្ទត្រូវមានយ៉ាងតិច 9 ខ្ទង់')
-    .regex(/^0\d{8,9}$/, 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ'),
+    .regex(/^855\d{8,9}$/, 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ'),
   is_active: z.boolean().default(true),
 });
 

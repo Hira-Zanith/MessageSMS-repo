@@ -119,6 +119,10 @@ export default function ReportsDashboardPage() {
   );
   
   const failed = getNumber(
+    report.messages?.delivery_failed,
+    report.delivery_failed,
+    report.delivery_failed_messages,
+    report.delivery_failed_count,
     report.messages?.failed,
     report.failed,
     report.failed_messages,

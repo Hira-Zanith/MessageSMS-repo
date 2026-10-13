@@ -4,31 +4,62 @@ import { contactApi } from '../../../services/contactApi';
 import toast from 'react-hot-toast';
 import { ArrowUpTrayIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
 
+const ALLOWED_EXTENSIONS = ['csv', 'xlsx', 'xls'];
+const MAX_SIZE = 10 * 1024 * 1024; // 10MB (ត្រូវនឹង max:10240 ក្នុង ImportContactRequest)
+
 export default function ContactImportPage() {
   const navigate = useNavigate();
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [dragging, setDragging] = useState(false);
+
+  // Validate រួច set file (ប្រើទាំង input និង drag & drop)
+  const processFile = (selectedFile) => {
+    if (!selectedFile) return;
+
+    const ext = selectedFile.name.split('.').pop().toLowerCase();
+    if (!ALLOWED_EXTENSIONS.includes(ext)) {
+      toast.error('សូមជ្រើសរើស file CSV ឬ Excel');
+      return;
+    }
+
+    if (selectedFile.size > MAX_SIZE) {
+      toast.error('ទំហំឯកសារមិនត្រូវលើស 10MB');
+      return;
+    }
+
+    setFile(selectedFile);
+    setPreview({
+      name: selectedFile.name,
+      size: (selectedFile.size / 1024).toFixed(2) + ' KB',
+    });
+  };
 
   const handleFileChange = (e) => {
-    const selectedFile = e.target.files[0];
-    if (selectedFile) {
-      // Validate file type
-      const validTypes = [
-        'text/csv',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      ];
-      if (!validTypes.includes(selectedFile.type)) {
-        toast.error('សូមជ្រើសរើស file CSV ឬ Excel');
-        return;
-      }
-      setFile(selectedFile);
-      setPreview({
-        name: selectedFile.name,
-        size: (selectedFile.size / 1024).toFixed(2) + ' KB',
-      });
-    }
+    processFile(e.target.files[0]);
+    e.target.value = ''; // អនុញ្ញាតជ្រើសឯកសារដដែលម្តងទៀត
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragging(false);
+    processFile(e.dataTransfer.files[0]);
+  };
+
+  const removeFile = () => {
+    setFile(null);
+    setPreview(null);
   };
 
   const handleUpload = async () => {
@@ -39,13 +70,16 @@ export default function ContactImportPage() {
 
     try {
       setUploading(true);
+
       const formData = new FormData();
       formData.append('file', file);
 
       const { data } = await contactApi.importContacts(formData);
-      
+
+      const { success_rows = 0, failed_rows = 0 } = data.data || {};
       toast.success(
-        `Import ជោគជ័យ! បន្ថែម ${data.data?.success_rows || 0} contacts`
+        `Import ជោគជ័យ ${success_rows} contacts` +
+          (failed_rows ? ` (បរាជ័យ ${failed_rows})` : '')
       );
       navigate('/contacts');
     } catch (error) {
@@ -72,27 +106,40 @@ export default function ContactImportPage() {
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Select File (CSV/Excel)
           </label>
-          <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-primary-500 transition-colors">
+
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg transition-colors ${
+              dragging
+                ? 'border-primary-500 bg-primary-50'
+                : 'border-gray-300 hover:border-primary-500'
+            }`}
+          >
             <div className="space-y-1 text-center">
               <DocumentTextIcon className="mx-auto h-12 w-12 text-gray-400" />
-              <div className="flex text-sm text-gray-600 justify-center">
-              <label
-                htmlFor="contact-file"
-                className="relative cursor-pointer bg-white rounded-md font-medium text-primary-600 hover:text-primary-500 focus-within:outline-none"
-              >
-                <span>Upload a file</span>
 
-                <input
-                  id="contact-file"
-                  name="file"
-                  type="file"
-                  className="sr-only"
-                  accept=".csv,.xlsx,.xls"
-                  onChange={handleFileChange}
-                />
-              </label>
+              <div className="flex text-sm text-gray-600 justify-center">
+                <label
+                  htmlFor="contact-file"
+                  className="relative cursor-pointer bg-white rounded-md font-medium text-primary-600 hover:text-primary-500 focus-within:outline-none"
+                >
+                  <span>Upload a file</span>
+
+                  <input
+                    id="contact-file"
+                    name="file"
+                    type="file"
+                    className="sr-only"
+                    accept=".csv,.xlsx,.xls"
+                    onChange={handleFileChange}
+                  />
+                </label>
+
                 <p className="pl-1">or drag and drop</p>
               </div>
+
               <p className="text-xs text-gray-500">CSV, Excel up to 10MB</p>
             </div>
           </div>
@@ -108,12 +155,12 @@ export default function ContactImportPage() {
                 <p className="text-sm text-gray-500">{preview.size}</p>
               </div>
             </div>
+
             <button
-              onClick={() => {
-                setFile(null);
-                setPreview(null);
-              }}
-              className="text-red-600 hover:text-red-700"
+              type="button"
+              onClick={removeFile}
+              disabled={uploading}
+              className="text-red-600 hover:text-red-700 disabled:opacity-50"
             >
               Remove
             </button>
@@ -125,20 +172,21 @@ export default function ContactImportPage() {
           <h3 className="text-sm font-semibold text-blue-900 mb-2">
             ទម្រង់ឯកសារត្រឹមត្រូវ
           </h3>
+
           <table className="text-sm text-blue-800">
             <thead>
               <tr className="border-b border-blue-200">
-                <th className="text-left py-1">Name</th>
+                <th className="text-left py-1 pr-6">Name</th>
                 <th className="text-left py-1">Phone</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td className="py-1">Sokha</td>
+                <td className="py-1 pr-6">Sokha</td>
                 <td className="py-1">012345678</td>
               </tr>
               <tr>
-                <td className="py-1">Dara</td>
+                <td className="py-1 pr-6">Dara</td>
                 <td className="py-1">098765432</td>
               </tr>
             </tbody>
@@ -154,7 +202,9 @@ export default function ContactImportPage() {
           >
             Cancel
           </button>
+
           <button
+            type="button"
             onClick={handleUpload}
             disabled={!file || uploading}
             className="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
