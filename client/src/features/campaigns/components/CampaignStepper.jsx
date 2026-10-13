@@ -2,7 +2,7 @@ import { CheckIcon, UsersIcon, ChatBubbleLeftIcon, EyeIcon, PaperAirplaneIcon } 
 
 export default function CampaignStepper({ currentStep }) {
   const steps = [
-    { num: 1, label: 'Select Contacts', icon: UsersIcon },
+    { num: 1, label: 'Select Recipients', icon: UsersIcon },
     { num: 2, label: 'Write Message', icon: ChatBubbleLeftIcon },
     { num: 3, label: 'Review', icon: EyeIcon },
     { num: 4, label: 'Send', icon: PaperAirplaneIcon },

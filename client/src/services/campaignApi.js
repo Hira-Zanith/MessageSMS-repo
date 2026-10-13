@@ -6,6 +6,7 @@ export const campaignApi = {
 
   // Get single campaign with messages
   getCampaign: (id) => api.get(`/campaigns/${id}`),
+  
 
   // Create campaign
   createCampaign: (data) => api.post("/campaigns", data),
