@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ContactImport extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
         'user_id',
         'file_name',
@@ -18,14 +17,13 @@ class ContactImport extends Model
         'failed_rows',
     ];
 
-    protected $casts = [
-        'total_rows' => 'integer',
-        'success_rows' => 'integer',
-        'failed_rows' => 'integer',
-    ];
-
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(Contact::class, 'contact_import_id');
     }
 }

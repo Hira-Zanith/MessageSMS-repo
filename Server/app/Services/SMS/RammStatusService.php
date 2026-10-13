@@ -77,57 +77,71 @@ class RammStatusService
         $providerMessageId = $status['id'];
 
         $message = Message::query()
-            ->where(
-                'provider_message_id',
-                $providerMessageId
-            )
+            ->where('provider_message_id', $providerMessageId)
             ->first();
 
         $smsMessage = SmsMessage::query()
-            ->where(
-                'provider_message_id',
-                $providerMessageId
-            )
+            ->where('provider_message_id', $providerMessageId)
             ->first();
 
         if (!$message && !$smsMessage) {
-            Log::warning(
-                'RAMM status received for unknown message.',
-                [
-                    'provider_message_id' =>
-                        $providerMessageId,
-                ]
-            );
+            Log::warning('RAMM status received for unknown message.', [
+                'provider_message_id' => $providerMessageId,
+            ]);
 
             return;
         }
 
-        $deliveryStatus = $this->mapStatus($status);
+        $newStatus = $this->mapStatus($status);
 
         $deliveredAt = null;
 
         if (
-            !empty($status['delivered_at'])
-            && $deliveryStatus === 'delivered'
+            !empty($status['delivered_at']) &&
+            $newStatus === 'delivered'
         ) {
-            $deliveredAt = now()->setTimestamp(
-                (int) $status['delivered_at']
-            );
+            $deliveredAt = now()->setTimestamp((int) $status['delivered_at']);
         }
 
         if ($message) {
-            $message->update([
-                'delivery_status' => $deliveryStatus,
-                'delivered_at' => $deliveredAt,
-            ]);
+            $currentStatus = $message->delivery_status;
+
+            if ($this->shouldUpdateStatus($currentStatus, $newStatus)) {
+                $message->update([
+                    'delivery_status' => $newStatus,
+                    'delivered_at' => $deliveredAt,
+                ]);
+            }
         }
 
         if ($smsMessage) {
-            $smsMessage->update([
-                'status' => $deliveryStatus,
-                'delivered_at' => $deliveredAt,
-            ]);
+            $currentStatus = $smsMessage->status;
+
+            if ($this->shouldUpdateStatus($currentStatus, $newStatus)) {
+                $smsMessage->update([
+                    'status' => $newStatus,
+                    'delivered_at' => $deliveredAt,
+                ]);
+            }
         }
+    }
+
+    protected function shouldUpdateStatus(
+        ?string $currentStatus,
+        string $newStatus
+    ): bool {
+        $priority = [
+            'pending' => 1,
+            'sent' => 2,
+            'expired' => 3,
+            'failed' => 3,
+            'delivered' => 4,
+        ];
+
+        $currentPriority = $priority[$currentStatus] ?? 0;
+        $newPriority = $priority[$newStatus] ?? 0;
+
+        return $newPriority >= $currentPriority;
     }
 
     protected function mapStatus(array $status): string
