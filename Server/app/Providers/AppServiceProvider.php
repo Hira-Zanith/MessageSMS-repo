@@ -7,6 +7,7 @@ use App\Services\SMS\MoceanProvider;
 use App\Services\SMS\RammProvider;
 use App\Services\SMS\SmsProviderInterface;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
