@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { analyzeSms } from '../../../utils/smsSegments';
 
 import {
   ChevronRightIcon,
@@ -30,6 +31,8 @@ export default function CampaignCreatePage() {
 
   const [selectedImportIds, setSelectedImportIds] = useState([]);
   const [selectedContacts, setSelectedContacts] = useState([]);
+  const [importContactCount, setImportContactCount] = useState(0);
+  
 
   const canProceedStep1 =
     selectedImportIds.length > 0 || selectedContacts.length > 0;
@@ -37,6 +40,12 @@ export default function CampaignCreatePage() {
   const canProceedStep2 =
     formData.name.trim() !== '' &&
     formData.message.trim() !== '';
+
+  const smsInfo = analyzeSms(formData.message);
+  const PRICE_PER_SEGMENT = 0.296;
+  
+  const recipientCount = importContactCount + selectedContacts.length;
+  const estimate = recipientCount * smsInfo.segments * PRICE_PER_SEGMENT;
 
   const handleNext = () => {
     setStep((currentStep) => Math.min(currentStep + 1, 4));
@@ -141,6 +150,7 @@ export default function CampaignCreatePage() {
             setSelectedImportIds={setSelectedImportIds}
             selectedContacts={selectedContacts}
             setSelectedContacts={setSelectedContacts}
+            onImportCountChange={setImportContactCount}
           />
         )}
 
@@ -197,7 +207,7 @@ export default function CampaignCreatePage() {
               {/* <div className="flex justify-between gap-4">
                 <span className="text-gray-500">Contacts</span>
                 <span className="font-medium text-gray-900">
-                {selectedContacts.length}
+                  {selectedContacts.length}
                 </span>
               </div> */}
 
@@ -206,6 +216,31 @@ export default function CampaignCreatePage() {
                 <p className="text-gray-900 text-sm break-words">
                   {formData.message}
                 </p>
+              </div>
+
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-500">Length</span>
+                <span className="font-medium text-gray-900">
+                  {smsInfo.length} chars · {smsInfo.encoding}
+                </span>
+              </div>
+
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-500">Segments / number</span>
+                <span
+                  className={`font-medium ${
+                    smsInfo.segments > 1 ? 'text-amber-600' : 'text-gray-900'
+                  }`}
+                >
+                  {smsInfo.segments}
+                </span>
+              </div>
+
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-500">Cost / number</span>
+                <span className="font-medium text-gray-900">
+                  ≈ ${(smsInfo.segments * PRICE_PER_SEGMENT).toFixed(3)}
+                </span>
               </div>
             </div>
 

@@ -7,6 +7,7 @@ export default function RecipientSelector({
   setSelectedImportIds,
   selectedContacts,
   setSelectedContacts,
+  onImportCountChange,
 }) {
   const [tab, setTab] = useState('imports');
 
@@ -34,6 +35,7 @@ export default function RecipientSelector({
         <ImportSelector
           selectedImportIds={selectedImportIds}
           setSelectedImportIds={setSelectedImportIds}
+          onTotalChange={onImportCountChange}
         />
       ) : (
         <ContactSelector

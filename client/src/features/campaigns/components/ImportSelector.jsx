@@ -5,6 +5,7 @@ import { CheckIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
 export default function ImportSelector({
   selectedImportIds,
   setSelectedImportIds,
+  onTotalChange,
 }) {
   const [imports, setImports] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -58,7 +59,11 @@ export default function ImportSelector({
 
   const totalContacts = imports
     .filter((i) => selectedImportIds.includes(i.id))
-    .reduce((sum, i) => sum + (i.contacts_count || 0), 0);
+    .reduce((sum, i) => sum + (i.contacts_count ?? i.success_rows ?? 0), 0);
+
+  useEffect(() => {
+    onTotalChange?.(totalContacts);
+  }, [totalContacts, onTotalChange]);
 
   return (
     <div className="space-y-4">
@@ -147,4 +152,5 @@ export default function ImportSelector({
       </div>
     </div>
   );
+  
 }
