@@ -26,7 +26,8 @@ export default function AdminLayout() {
     { name: 'Contacts', to: '/contacts', icon: UsersIcon },
     { name: 'Campaigns', to: '/campaigns', icon: ChatBubbleLeftRightIcon },
     { name: 'Message History', to: '/messages', icon: DocumentTextIcon },
-    { name: 'Reports', to: '/reports', icon: ChartBarIcon },
+    { name: 'Reports', to: '/reports', icon: DocumentTextIcon },
+    { name: 'Analytics', to: '/analytics', icon: ChartBarIcon }, 
     { name: 'Settings', to: '/settings', icon: Cog6ToothIcon },
   ];
 

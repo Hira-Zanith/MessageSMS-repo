@@ -3,17 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { contactApi } from '../../../services/contactApi';
 import toast from 'react-hot-toast';
 import { ArrowUpTrayIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
+import { countries } from '../../../../data/countries';
 
 export default function ContactImportPage() {
   const navigate = useNavigate();
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [countryCode, setCountryCode] = useState('KH');
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
     if (selectedFile) {
-      // Validate file type
       const validTypes = [
         'text/csv',
         'application/vnd.ms-excel',
@@ -41,16 +42,19 @@ export default function ContactImportPage() {
       setUploading(true);
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('country_code', countryCode);
 
-      const { data } = await contactApi.importContacts(formData);
+      const response = await contactApi.importContacts(formData);
+      
+      const importData = response.data.data || {};
       
       toast.success(
-        `Import ជោគជ័យ! បន្ថែម ${data.imported || 0} contacts`
+        `Import ជោគជ័យ! សរុប ${importData.total_rows || 0}, ជោគជ័យ ${importData.success_rows || 0}, បរាជ័យ ${importData.failed_rows || 0}`
       );
+      
       navigate('/contacts');
     } catch (error) {
-      const message =
-        error.response?.data?.message || 'មិនអាច Import បានទេ';
+      const message = error.response?.data?.message || 'មិនអាច Import បានទេ';
       toast.error(message);
     } finally {
       setUploading(false);
@@ -60,23 +64,44 @@ export default function ContactImportPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Import Contacts</h1>
-        <p className="text-gray-500 mt-1">
-          បង្ហោះឯកសារ CSV ឬ Excel ដើម្បីបន្ថែម contacts ជាច្រើន
+        <h1 className="text-3xl font-bold text-gray-900 font-khmer">Import Contacts</h1>
+        <p className="text-gray-500 mt-1 font-khmer">
+          បង្ហោះកសារ CSV ឬ Excel ដើម្បីបន្ថែម contacts ជាច្រើន
         </p>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
+        {/* Country Code Selector */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2 font-khmer">
+            ប្ទេសសម្រាប់លេខទូរស័ព្ <span className="text-red-500">*</span>
+          </label>
+          <select
+            value={countryCode}
+            onChange={(e) => setCountryCode(e.target.value)}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 font-khmer"
+          >
+            {countries.map((country) => (
+              <option key={country.code} value={country.code}>
+                {country.flag} {country.name} ({country.dialCode})
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-gray-500 mt-1 font-khmer">
+             លេខទូរស័ព្ទក្នុង file នឹងត្រូវបំប្ែងទៅជា international format ដោយស្វ័យបរវត្តិ
+          </p>
+        </div>
+
         {/* File Upload */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2 font-khmer">
             Select File (CSV/Excel)
           </label>
           <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-primary-500 transition-colors">
             <div className="space-y-1 text-center">
               <DocumentTextIcon className="mx-auto h-12 w-12 text-gray-400" />
               <div className="flex text-sm text-gray-600 justify-center">
-                <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary-600 hover:text-primary-500 focus-within:outline-none">
+                <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary-600 hover:text-primary-500 focus-within:outline-none font-khmer">
                   <span>Upload a file</span>
                   <input
                     type="file"
@@ -85,9 +110,9 @@ export default function ContactImportPage() {
                     onChange={handleFileChange}
                   />
                 </label>
-                <p className="pl-1">or drag and drop</p>
+                <p className="pl-1 font-khmer">or drag and drop</p>
               </div>
-              <p className="text-xs text-gray-500">CSV, Excel up to 10MB</p>
+              <p className="text-xs text-gray-500 font-khmer">CSV, Excel up to 10MB</p>
             </div>
           </div>
         </div>
@@ -98,7 +123,7 @@ export default function ContactImportPage() {
             <div className="flex items-center gap-3">
               <DocumentTextIcon className="w-8 h-8 text-primary-500" />
               <div>
-                <p className="font-medium text-gray-900">{preview.name}</p>
+                <p className="font-medium text-gray-900 font-khmer">{preview.name}</p>
                 <p className="text-sm text-gray-500">{preview.size}</p>
               </div>
             </div>
@@ -107,7 +132,7 @@ export default function ContactImportPage() {
                 setFile(null);
                 setPreview(null);
               }}
-              className="text-red-600 hover:text-red-700"
+              className="text-red-600 hover:text-red-700 font-khmer"
             >
               Remove
             </button>
@@ -116,27 +141,33 @@ export default function ContactImportPage() {
 
         {/* Format Guide */}
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-blue-900 mb-2">
+          <h3 className="text-sm font-semibold text-blue-900 mb-2 font-khmer">
             ទម្រង់ឯកសារត្រឹមត្រូវ
           </h3>
           <table className="text-sm text-blue-800">
             <thead>
               <tr className="border-b border-blue-200">
-                <th className="text-left py-1">Name</th>
-                <th className="text-left py-1">Phone</th>
+                <th className="text-left py-1 font-khmer">Name</th>
+                <th className="text-left py-1 font-khmer">Phone</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td className="py-1">Sokha</td>
-                <td className="py-1">012345678</td>
+                <td className="py-1 font-khmer">Sokha</td>
+                <td className="py-1 font-mono">012345678</td>
               </tr>
               <tr>
-                <td className="py-1">Dara</td>
-                <td className="py-1">098765432</td>
+                <td className="py-1 font-khmer">Dara</td>
+                <td className="py-1 font-mono">098765432</td>
               </tr>
             </tbody>
           </table>
+          <p className="text-xs text-blue-700 mt-2 font-khmer">
+            ️ លេខទូរស័ព្ទត្រូវចាប់ផ្តើមដោយលេខ 0 និងមាន 9-10 ខ្ទង់
+          </p>
+          <p className="text-xs text-blue-700 mt-1 font-khmer">
+            📱 លេខនឹងត្រូវបំបលែងទៅជា: {countryCode === 'KH' ? '855' : countries.find(c => c.code === countryCode)?.dialCode.replace('+', '')}xxxxxxxxx
+          </p>
         </div>
 
         {/* Actions */}
@@ -144,14 +175,14 @@ export default function ContactImportPage() {
           <button
             type="button"
             onClick={() => navigate('/contacts')}
-            className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+            className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors font-khmer"
           >
             Cancel
           </button>
           <button
             onClick={handleUpload}
             disabled={!file || uploading}
-            className="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 font-khmer"
           >
             <ArrowUpTrayIcon className="w-5 h-5" />
             {uploading ? 'កំពុងបង្ហោះ...' : 'Import Contacts'}
