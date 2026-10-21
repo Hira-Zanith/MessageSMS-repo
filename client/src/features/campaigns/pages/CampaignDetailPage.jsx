@@ -164,20 +164,68 @@ export default function CampaignDetailPage() {
     );
   }
 
+  const isDelivered = (msg) => {
+    if (!msg) return false;
+    const status = (msg.status || '').toLowerCase();
+    const deliveryStatus = (msg.delivery_status || '').toLowerCase();
+
+    if (
+      deliveryStatus === 'delivered' ||
+      deliveryStatus === 'deliveried' ||
+      status === 'delivered' ||
+      status === 'deliveried' ||
+      Boolean(msg.delivered_at)
+    ) {
+      return true;
+    }
+
+    const smsList = msg.sms_messages || msg.smsMessages;
+    if (Array.isArray(smsList) && smsList.length > 0) {
+      return smsList.some(
+        (s) =>
+          (s.status || '').toLowerCase() === 'delivered' ||
+          (s.status || '').toLowerCase() === 'deliveried' ||
+          Boolean(s.delivered_at)
+      );
+    }
+
+    return false;
+  };
+
+  const getEffectiveStatus = (msg) => {
+    if (!msg) return 'pending';
+    if (isDelivered(msg)) {
+      return 'deliveried';
+    }
+    const deliveryStatus = (msg.delivery_status || '').toLowerCase();
+    if (deliveryStatus && deliveryStatus !== 'pending') {
+      return deliveryStatus;
+    }
+    return (msg.status || 'pending').toLowerCase();
+  };
+
   const getStatusConfig = (status) => {
     const configs = {
-      pending: { color: 'bg-gray-100 text-gray-700', icon: ClockIcon },
-      processing: { color: 'bg-yellow-100 text-yellow-700', icon: ArrowPathIcon },
-      sent: { color: 'bg-green-100 text-green-700', icon: CheckCircleIcon },
-      failed: { color: 'bg-red-100 text-red-700', icon: XCircleIcon },
-      cancelled: { color: 'bg-gray-100 text-gray-500', icon: XCircleIcon },
+      deliveried: { color: 'bg-green-100 text-green-700', icon: CheckCircleIcon, label: 'deliveried' },
+      delivered: { color: 'bg-green-100 text-green-700', icon: CheckCircleIcon, label: 'deliveried' },
+      sent: { color: 'bg-blue-100 text-blue-700', icon: ArrowPathIcon, label: 'sent' },
+      processing: { color: 'bg-yellow-100 text-yellow-700', icon: ArrowPathIcon, label: 'processing' },
+      pending: { color: 'bg-gray-100 text-gray-700', icon: ClockIcon, label: 'pending' },
+      failed: { color: 'bg-red-100 text-red-700', icon: XCircleIcon, label: 'failed' },
+      cancelled: { color: 'bg-gray-100 text-gray-500', icon: XCircleIcon, label: 'cancelled' },
     };
     return configs[status] || configs.pending;
   };
 
   const filteredMessages = filter === 'all' 
     ? messages 
-    : messages.filter((m) => m.status === filter);
+    : messages.filter((m) => {
+        const eff = getEffectiveStatus(m);
+        if (filter === 'deliveried' || filter === 'delivered') {
+          return eff === 'deliveried';
+        }
+        return eff === filter || m.status === filter;
+      });
 
     const totalRecipients =
     campaign.total_contacts ??
@@ -392,6 +440,7 @@ export default function CampaignDetailPage() {
             <option value="pending">Pending</option>
             <option value="processing">Processing</option>
             <option value="sent">Sent</option>
+            <option value="deliveried">Deliveried</option>
             <option value="failed">Failed</option>
           </select>
         </div>
@@ -415,7 +464,8 @@ export default function CampaignDetailPage() {
                 </tr>
               ) : (
                 filteredMessages.map((msg) => {
-                  const statusConfig = getStatusConfig(msg.status);
+                  const effectiveStatus = getEffectiveStatus(msg);
+                  const statusConfig = getStatusConfig(effectiveStatus);
                   const StatusIcon = statusConfig.icon;
                   return (
                     <tr key={msg.id} className="hover:bg-gray-50">
@@ -423,7 +473,7 @@ export default function CampaignDetailPage() {
                       <td className="px-6 py-4">
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${statusConfig.color}`}>
                           <StatusIcon className="w-3.5 h-3.5" />
-                          {msg.status}
+                          {statusConfig.label || effectiveStatus}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-500">

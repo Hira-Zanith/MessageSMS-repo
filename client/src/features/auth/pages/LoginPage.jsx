@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 
 const loginSchema = z.object({
   email: z.string().email('Email មិនត្រឹមត្រូវ'),
-  password: z.string().min(6, 'Password តរូវមានយ៉ាងតិច 6 តួ'),
+  password: z.string().min(1, 'សូមបញ្ចូល Password'),
 });
 
 export default function LoginPage() {

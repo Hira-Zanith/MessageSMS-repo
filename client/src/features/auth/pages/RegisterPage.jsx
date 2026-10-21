@@ -8,9 +8,9 @@ import { UserIcon, EnvelopeIcon, LockClosedIcon, ArrowRightIcon } from '@heroico
 
 // Validation Schema
 const registerSchema = z.object({
-  name: z.string().min(2, '្មោះត្រូវមានយ៉ាងតិច 2 តួអក្សរ'),
+  name: z.string().min(2, 'ឈ្មោះត្រូវមានយ៉ាងតិច 2 តួអក្សរ'),
   email: z.string().email('Email មិនត្រឹមត្រូវ'),
-  password: z.string().min(6, 'Password ត្រូវមានយ៉ាងតិច 6 តួអក្សរ'),
+  password: z.string().min(8, 'Password ត្រូវមានយ៉ាងតិច 8 តួអក្សរ'),
   password_confirmation: z.string(),
 }).refine((data) => data.password === data.password_confirmation, {
   message: "Password មិនដូចគ្នា",

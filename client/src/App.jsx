@@ -11,9 +11,10 @@ import ContactImportPage from './features/contacts/pages/ContactImportPage';
 import CampaignListPage from './features/campaigns/pages/CampaignListPage';
 import CampaignCreatePage from './features/campaigns/pages/CampaignCreatePage';
 import CampaignDetailPage from './features/campaigns/pages/CampaignDetailPage';
-import MessageHistoryPage from './features/message/pages/messageHistoryPage';
+import MessageHistoryPage from './features/message/pages/MessageHistoryPage';
 import ReportsPage from './features/reports/pages/ReportsPage';
 import AnalyticsPage from './features/reports/pages/AnalyticsPage';
+import SettingsPage from './features/settings/pages/SettingsPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 function App() {
@@ -46,9 +47,12 @@ function App() {
             {/* History message page */}
             <Route path="/messages" element={<MessageHistoryPage />} />
 
-             {/* Reports page */}
+            {/* Reports page */}
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
+
+            {/* Settings page */}
+            <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>
 

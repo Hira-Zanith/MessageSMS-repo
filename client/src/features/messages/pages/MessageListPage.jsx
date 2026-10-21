@@ -28,7 +28,9 @@ export default function MessageListPage() {
         params.search = search.trim();
       }
 
-      if (filter !== "all") {
+      if (filter === "deliveried" || filter === "delivered") {
+        params.delivery_status = "delivered";
+      } else if (filter !== "all") {
         params.status = filter;
       }
 
@@ -62,6 +64,34 @@ export default function MessageListPage() {
     fetchMessages();
   }, [search, filter]);
 
+  const isDelivered = (message) => {
+    if (!message) return false;
+    const status = (message.status || '').toLowerCase();
+    const deliveryStatus = (message.delivery_status || '').toLowerCase();
+
+    if (
+      deliveryStatus === 'delivered' ||
+      deliveryStatus === 'deliveried' ||
+      status === 'delivered' ||
+      status === 'deliveried' ||
+      Boolean(message.delivered_at)
+    ) {
+      return true;
+    }
+
+    const smsList = message.sms_messages || message.smsMessages;
+    if (Array.isArray(smsList) && smsList.length > 0) {
+      return smsList.some(
+        (s) =>
+          (s.status || '').toLowerCase() === 'delivered' ||
+          (s.status || '').toLowerCase() === 'deliveried' ||
+          Boolean(s.delivered_at)
+      );
+    }
+
+    return false;
+  };
+
   const getStatusConfig = (status) => {
     const configs = {
       sent: {
@@ -71,7 +101,13 @@ export default function MessageListPage() {
       },
 
       delivered: {
-        label: "Delivered",
+        label: "deliveried",
+        className: "bg-green-100 text-green-700",
+        icon: CheckCircleIcon,
+      },
+
+      deliveried: {
+        label: "deliveried",
         className: "bg-green-100 text-green-700",
         icon: CheckCircleIcon,
       },
@@ -105,11 +141,15 @@ export default function MessageListPage() {
   };
 
   const getMessageStatus = (message) => {
-    return (
-      message.delivery_status ||
-      message.status ||
-      "pending"
-    ).toLowerCase();
+    if (!message) return 'pending';
+    if (isDelivered(message)) {
+      return 'deliveried';
+    }
+    const deliveryStatus = (message.delivery_status || '').toLowerCase();
+    if (deliveryStatus && deliveryStatus !== 'pending') {
+      return deliveryStatus;
+    }
+    return (message.status || 'pending').toLowerCase();
   };
 
   const formatDate = (date) => {
@@ -161,7 +201,7 @@ export default function MessageListPage() {
             <option value="pending">Pending</option>
             <option value="sending">Sending</option>
             <option value="sent">Sent</option>
-            <option value="delivered">Delivered</option>
+            <option value="deliveried">Deliveried</option>
             <option value="failed">Failed</option>
             <option value="cancelled">Cancelled</option>
           </select>
