@@ -19,6 +19,7 @@ class ContactImportController extends Controller
     {
         $imports = $request->user()
             ->contactImports()
+            ->withCount('contacts')
             ->latest()
             ->get();
 
@@ -32,44 +33,29 @@ class ContactImportController extends Controller
     /**
      * Import contacts
      */
-    public function store(
-        ImportContactRequest $request
-    ): JsonResponse {
+    public function store(ImportContactRequest $request): JsonResponse
+    {
         $file = $request->file('file');
 
-        $importRecord = $request->user()
-            ->contactImports()
-            ->create([
-                'file_name' => $file->getClientOriginalName(),
-                'file_path' => $file->store('contact-imports'),
-                'total_rows' => 0,
-                'success_rows' => 0,
-                'failed_rows' => 0,
-            ]);
+        $import = $request->user()->contactImports()->create([
+            'file_name' => $file->getClientOriginalName(),
+            'file_path' => $file->store('imports'),
+        ]);
 
-        $import = new ContactsImport();
+        $importer = new ContactsImport($import->id);
 
-        Excel::import(
-            $import,
-            $file
-        );
+        Excel::import($importer, $file);
 
-        $importRecord->update([
-            'total_rows' => $import->totalRows,
-            'success_rows' => $import->successRows,
-            'failed_rows' => $import->failedRows,
+        $import->update([
+            'total_rows'   => $importer->totalRows,
+            'success_rows' => $importer->successRows,
+            'failed_rows'  => $importer->failedRows,
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Contacts imported successfully.',
-            'data' => [
-                'import_id' => $importRecord->id,
-                'file_name' => $importRecord->file_name,
-                'total_rows' => $import->totalRows,
-                'success_rows' => $import->successRows,
-                'failed_rows' => $import->failedRows,
-            ],
+            'message' => 'Import completed.',
+            'data'    => $import->fresh()->loadCount('contacts'),
         ], 201);
     }
 

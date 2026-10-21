@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { ChatBubbleLeftIcon, UserIcon } from '@heroicons/react/24/outline';
+import { analyzeSms } from '../../../utils/smsSegments';
+
+const PRICE_PER_SEGMENT = 0.296; // ពី RAMM report
+const MAX_SEGMENTS = 3;          // ត្រូវតែស្មើនឹង limit ក្នុង backend
 
 export default function MessageEditor({ formData, setFormData }) {
   const [showPreview, setShowPreview] = useState(true);
+
+  const info = analyzeSms(formData.message);
 
   const insertTag = (tag) => {
     const textarea = document.getElementById('message-textarea');
@@ -13,6 +19,13 @@ export default function MessageEditor({ formData, setFormData }) {
       const newText = text.substring(0, start) + tag + text.substring(end);
       setFormData({ ...formData, message: newText });
     }
+  };
+
+  const handleMessageChange = (e) => {
+    const value = e.target.value;
+    // រារាំងមិនឲ្យលើស MAX_SEGMENTS
+    if (analyzeSms(value).segments > MAX_SEGMENTS) return;
+    setFormData({ ...formData, message: value });
   };
 
   const tags = [
@@ -66,22 +79,29 @@ export default function MessageEditor({ formData, setFormData }) {
           <textarea
             id="message-textarea"
             value={formData.message}
-            onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+            onChange={handleMessageChange}
             placeholder="Hello {{name}}, we have a special promotion for you this month. Thank you!"
             rows={6}
-            maxLength={160}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none font-mono text-sm"
           />
-          <div className="absolute bottom-2 right-2 text-xs text-gray-500 bg-white px-2 py-0.5 rounded">
-            {formData.message.length}/160
-          </div>
-        </div>
 
-        {formData.message.length > 160 && (
-          <p className="text-xs text-orange-600 mt-1">
-            ⚠️ សារវែងជាង 160 តួអក្សរ នឹងត្រូវចាត់ទុកជា 2 SMS
-          </p>
-        )}
+          {/* Counter */}
+          <div className="mt-2 flex justify-between text-sm">
+            <span className={info.segments > 1 ? 'text-amber-600' : 'text-gray-500'}>
+              {info.length} តួអក្សរ · {info.encoding} · {info.segments} segment
+            </span>
+            <span className="text-gray-500">
+              ≈ ${(info.segments * PRICE_PER_SEGMENT).toFixed(3)} / លេខ
+            </span>
+          </div>
+
+          {info.segments > 1 && (
+            <p className="text-xs text-amber-600 mt-1">
+              ⚠️ សារនេះបែកជា {info.segments} segments ហើយគិតថ្លៃ {info.segments} ដង
+              (1 segment = {info.encoding === 'UCS-2' ? '70' : '160'} តួអក្សរ)។
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Preview Toggle */}

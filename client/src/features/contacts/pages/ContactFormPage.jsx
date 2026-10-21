@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,8 +9,8 @@ import { countries, toInternationalFormat, toLocalFormat, detectCountryFromPhone
 
 const contactSchema = z.object({
   name: z.string().min(2, 'ឈ្មោះត្រូវមានយ៉ាងតិច 2 តួអក្សរ'),
-  phone: z.string().min(8, 'លេខទូរស័ព្មិនត្រឹមត្រូវ'),
-  country_code: z.string().min(1, 'សូមជ្ើសរើសប្រទេស'),
+  phone: z.string().min(8, 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ'),
+  country_code: z.string().min(1, 'សូមជ្រើសរើសប្រទេស'),
   is_active: z.boolean().default(true),
 });
 
@@ -18,13 +18,14 @@ export default function ContactFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = !!id;
+
   const [loading, setLoading] = useState(isEdit);
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
     setValue,
+    formState: { errors, isSubmitting },
     watch,
   } = useForm({
     resolver: zodResolver(contactSchema),
@@ -37,19 +38,14 @@ export default function ContactFormPage() {
   const countryCode = watch('country_code');
   const phone = watch('phone');
 
-  useEffect(() => {
-    if (isEdit) {
-      fetchContact();
-    }
-  }, [id]);
-
-  const fetchContact = async () => {
+  const fetchContact = useCallback(async () => {
     try {
       setLoading(true);
+
       const { data } = await contactApi.getContact(id);
       const contact = data.data || data;
       
-      // បំប្ែងលេខអន្តរជាតិទៅជា local format
+      // បំប្លែងលេខអន្តរជាតិទៅជា local format
       const localPhone = toLocalFormat(contact.phone);
       const detectedCountry = detectCountryFromPhone(contact.phone);
       
@@ -58,12 +54,20 @@ export default function ContactFormPage() {
       setValue('country_code', detectedCountry);
       setValue('is_active', contact.is_active);
     } catch (error) {
+      console.error('Get contact error:', error);
+
       toast.error('មិនអាចទាញយកព័ត៌មាន Contact បានទេ');
       navigate('/contacts');
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, navigate, setValue]);
+
+  useEffect(() => {
+    if (isEdit) {
+      fetchContact();
+    }
+  }, [isEdit, fetchContact]);
 
   const onSubmit = async (formData) => {
     // ផ្ទៀងផ្ទាត់លេខទូរស័ព្ទ
@@ -92,10 +96,12 @@ export default function ContactFormPage() {
         await contactApi.createContact(payload);
         toast.success('បង្កើត Contact ថ្មីជោគជ័យ');
       }
+
       navigate('/contacts');
     } catch (error) {
       const message = error.response?.data?.message || 
         (isEdit ? 'មិនអាច Update បានទេ' : 'មិនអាចបង្កើតបានទេ');
+
       toast.error(message);
     }
   };
@@ -125,12 +131,14 @@ export default function ContactFormPage() {
           <label className="block text-sm font-medium text-gray-700 mb-2 font-khmer">
             ឈ្មោះ <span className="text-red-500">*</span>
           </label>
+
           <input
             {...register('name')}
             type="text"
             placeholder="ឈ្មោះ"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 font-khmer"
           />
+
           {errors.name && (
             <p className="mt-1 text-sm text-red-600 font-khmer">{errors.name.message}</p>
           )}
@@ -203,6 +211,7 @@ export default function ContactFormPage() {
           >
             បោះបង់
           </button>
+
           <button
             type="submit"
             disabled={isSubmitting}
@@ -215,3 +224,4 @@ export default function ContactFormPage() {
     </div>
   );
 }
+

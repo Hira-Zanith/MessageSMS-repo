@@ -5,6 +5,7 @@ import {
   UsersIcon,
   DocumentTextIcon,
   ChatBubbleLeftRightIcon,
+  EnvelopeIcon,
   ChartBarIcon,
   Cog6ToothIcon,
   ArrowRightOnRectangleIcon,

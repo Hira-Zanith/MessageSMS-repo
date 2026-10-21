@@ -3,15 +3,31 @@
 namespace App\Services\SMS;
 
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 class FakeSmsProvider implements SmsProviderInterface
 {
     public function send(
-        string $phone,
-        string $message
+        string $to,
+        string $message,
+        ?string $from = null
     ): array {
+        // Controlled failure for testing retry/failure flow
+        if (str_contains($to, '999999')) {
+            Log::warning('FAKE SMS FAILED', [
+                'to' => $to,
+                'from' => $from,
+                'message' => $message,
+            ]);
+
+            throw new RuntimeException(
+                'Simulated failure from FakeSmsProvider'
+            );
+        }
+
         Log::info('FAKE SMS SENT', [
-            'phone' => $phone,
+            'to' => $to,
+            'from' => $from,
             'message' => $message,
         ]);
 
@@ -22,3 +38,4 @@ class FakeSmsProvider implements SmsProviderInterface
         ];
     }
 }
+

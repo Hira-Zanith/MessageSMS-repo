@@ -132,6 +132,17 @@ class SmsWebhookController extends Controller
                 : null,
         ]);
 
+        if ($smsMessage->applicationMessage) {
+            $applicationMessage = $smsMessage->applicationMessage;
+
+            $applicationMessage->update([
+                'delivery_status' => $status,
+                'delivered_at' => $status === 'delivered'
+                    ? now()
+                    : null,
+            ]);
+        }
+
         Log::info('SMS delivery status updated.', [
             'sms_message_id' => $smsMessage->id,
             'provider_message_id' => $providerMessageId,

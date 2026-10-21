@@ -22,8 +22,11 @@ export const contactApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
   
+
   // Get import history
   getImportHistory: () => api.get('/contact-imports'),
+
+  getImports: () => api.get('/contact-imports'),
   
   // Get import status
   getImportStatus: (id) => api.get(`/contact-imports/${id}`),

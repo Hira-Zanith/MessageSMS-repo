@@ -1,0 +1,9 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/tadvklwx/public_html/
+    - /bin/mkdir -p $DEPLOYPATH/api
+    - /bin/cp -R client/* $DEPLOYPATH
+    - /bin/cp -R Server/. $DEPLOYPATH/api/
+    - cd $DEPLOYPATH/api && /usr/local/bin/composer install --no-dev --optimize-autoloader
+    - cd $DEPLOYPATH/api && /usr/local/bin/php artisan config:cache

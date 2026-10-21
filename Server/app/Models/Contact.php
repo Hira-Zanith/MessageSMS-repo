@@ -16,6 +16,7 @@ class Contact extends Model
         'email',
         'group',
         'is_active',
+        'contact_import_id',
     ];
 
     protected $casts = [
